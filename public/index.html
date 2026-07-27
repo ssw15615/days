@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Days Out Planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f1f5f9;color:#1e293b;height:100vh;overflow:hidden}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:#1e293b;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;padding:9px 13px;outline:none;width:100%;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+input::placeholder{color:#94a3b8}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;background:#fff;border-right:1.5px solid #e2e8f0;display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s;z-index:200}
+.logo{padding:16px;border-bottom:1.5px solid #e2e8f0;display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.logo-name{font-size:14px;font-weight:800}
+.logo-sub{font-size:10px;color:#94a3b8}
+.nav{padding:10px 7px;flex:1;overflow-y:auto}
+.nav-sec{font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;padding:7px 11px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px;font-size:13px;font-weight:500;color:#64748b;cursor:pointer;margin-bottom:2px;width:100%;text-align:left;transition:all .15s}
+.nav-item:hover{background:#f1f5f9;color:#1e293b}
+.nav-item.active{background:#eff6ff;color:#1d4ed8;font-weight:700}
+.ni{font-size:16px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:#2563eb;color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px}
+.sidebar-footer{padding:12px;border-top:1.5px solid #e2e8f0}
+.user-pill{display:flex;align-items:center;gap:9px;padding:8px 9px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px}
+.user-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-role{font-size:10px;color:#94a3b8}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;background:#fff;border-bottom:1.5px solid #e2e8f0;display:flex;align-items:center;padding:0 18px;gap:10px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.topbar-title{font-size:15px;font-weight:800;flex:1}
+.pw{flex:1;overflow-y:auto;padding:20px;background:#f1f5f9}
+.pw.nopad{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.inner{max-width:1200px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;text-decoration:none;white-space:nowrap}
+.bp{background:#2563eb;color:#fff}.bp:hover{background:#1d4ed8}
+.bs{background:#fff;color:#475569;border:1.5px solid #cbd5e1}.bs:hover{background:#f8fafc}
+.bg{background:transparent;color:#94a3b8;padding:7px}.bg:hover{background:#f1f5f9;color:#1e293b}
+.bd{background:#fef2f2;color:#dc2626;border:1.5px solid #fecaca}
+.bsu{background:#f0fdf4;color:#16a34a;border:1.5px solid #bbf7d0}
+.bsm{padding:5px 10px;font-size:11px}.bxs{padding:3px 8px;font-size:10px}.bfl{width:100%;justify-content:center}
+.gcal{background:linear-gradient(135deg,#4285f4,#34a853);color:#fff;border:none}
+.card{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card-hd{padding:14px 18px;border-bottom:1.5px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:700}
+.card-body{padding:18px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.stat-ic{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:18px}
+.stat-lbl{font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.stat-val{font-size:24px;font-weight:800}
+.stat-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+.ph{margin-bottom:18px}
+.ph-title{font-size:20px;font-weight:800;margin-bottom:3px}
+.ph-sub{font-size:13px;color:#94a3b8}
+.trip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.tc{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;cursor:pointer;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tc:hover{border-color:#93c5fd;transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.tc-img{position:relative;height:140px;overflow:hidden;background:#f1f5f9}
+.tc-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tc-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(135deg,#f1f5f9,#e2e8f0)}
+.tc-cat{position:absolute;bottom:7px;left:7px;background:rgba(255,255,255,.93);font-size:10px;font-weight:700;padding:3px 8px;border-radius:14px}
+.tc-st{position:absolute;top:7px;right:7px;font-size:10px;font-weight:700;padding:3px 8px;border-radius:14px}
+.stp{background:#dbeafe;color:#1d4ed8}.stb{background:#fef9c3;color:#a16207}.stc{background:#dcfce7;color:#15803d}
+.tc-body{padding:12px}
+.tc-name{font-size:13px;font-weight:700;margin-bottom:3px}
+.tc-loc{font-size:11px;color:#94a3b8;margin-bottom:8px}
+.tc-pills{display:flex;flex-wrap:wrap;gap:4px}
+.pill{background:#f1f5f9;color:#475569;font-size:10px;padding:2px 7px;border-radius:12px;border:1px solid #e2e8f0}
+.tc-foot{display:flex;gap:5px;padding:8px 12px;border-top:1.5px solid #e2e8f0;background:#f9fafb}
+.bdg{display:inline-flex;align-items:center;padding:2px 8px;border-radius:14px;font-size:10px;font-weight:700}
+.bg-blue{background:#dbeafe;color:#1d4ed8}.bg-green{background:#dcfce7;color:#15803d}.bg-amber{background:#fef9c3;color:#92400e}.bg-purple{background:#ede9fe;color:#6d28d9}.bg-teal{background:#ccfbf1;color:#0f766e}.bg-pink{background:#fce7f3;color:#be185d}
+.sw{position:relative;margin-bottom:13px}
+.sw input{padding-left:34px}
+.sw-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94a3b8;pointer-events:none}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:13px}
+.chip{padding:5px 11px;border-radius:14px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #cbd5e1;color:#64748b;background:#fff}
+.chip.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px;backdrop-filter:blur(3px)}
+.modal{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-hd{padding:16px 20px 13px;border-bottom:1.5px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:2}
+.modal-title{font-size:15px;font-weight:800}
+.modal-body{padding:20px}
+.modal-ft{padding:13px 20px;border-top:1.5px solid #e2e8f0;display:flex;justify-content:flex-end;gap:7px;background:#f9fafb;align-items:center}
+.field{margin-bottom:13px}
+.field label{font-size:12px;font-weight:600;color:#475569;margin-bottom:5px;display:block}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.map-bar{padding:10px 14px;background:#fff;border-bottom:1.5px solid #e2e8f0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0}
+.map-body{display:flex;flex:1;overflow:hidden;min-height:0}
+#lmap{flex:1;z-index:1}
+.map-side{width:270px;background:#fff;border-left:1.5px solid #e2e8f0;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.map-side-hd{padding:10px 14px;border-bottom:1.5px solid #e2e8f0;font-size:12px;font-weight:700;flex-shrink:0}
+.map-list{flex:1;overflow-y:auto;padding:8px}
+.mpc{background:#f9fafb;border:1.5px solid #e2e8f0;border-radius:9px;overflow:hidden;cursor:pointer;margin-bottom:6px;transition:border-color .15s}
+.mpc:hover{border-color:#93c5fd}.mpc.sel{border-color:#2563eb;background:#eff6ff}
+.mpc img{width:100%;height:65px;object-fit:cover;display:block}
+.mpc-ph{width:100%;height:65px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:22px}
+.mpc-info{padding:7px}
+.mpc-name{font-size:11px;font-weight:700;margin-bottom:1px}
+.mpc-loc{font-size:10px;color:#94a3b8;margin-bottom:4px}
+.mpc-acts{padding:6px 8px;border-top:1px solid #e2e8f0;display:none;gap:5px}
+.map-leg{padding:9px 13px;border-top:1.5px solid #e2e8f0;background:#f9fafb;flex-shrink:0}
+.leg-row{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:#475569;margin-bottom:3px}
+.leg-row:last-child{margin:0}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;display:inline-block}
+.leaflet-popup-content-wrapper{border-radius:10px!important;box-shadow:0 4px 20px rgba(0,0,0,.15)!important;border:1.5px solid #e2e8f0!important;padding:0!important}
+.leaflet-popup-content{margin:0!important}
+.uloc-dot{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 3px rgba(37,99,235,.35),0 1px 4px rgba(0,0,0,.3);position:relative}
+.uloc-dot::after{content:"";position:absolute;top:50%;left:50%;width:18px;height:18px;border-radius:50%;background:rgba(37,99,235,.4);transform:translate(-50%,-50%);animation:ulocpulse 1.8s ease-out infinite}
+@keyframes ulocpulse{0%{opacity:.6;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+.esort{width:auto;min-width:150px;flex-shrink:0;padding:9px 11px;font-size:13px;font-weight:600}
+.pc-cam{position:absolute;top:9px;right:9px;background:rgba(15,23,42,.62);color:#fff;border-radius:8px;padding:5px 8px;font-size:13px;line-height:1;backdrop-filter:blur(2px);z-index:2}
+.pc-cam:hover{background:rgba(15,23,42,.85)}
+.lpop{padding:12px;min-width:160px;max-width:200px}
+.lpop img{width:100%;height:72px;object-fit:cover;border-radius:7px;margin-bottom:7px;display:block}
+.lpop-ph{width:100%;height:72px;background:#f1f5f9;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:7px}
+.lpop-name{font-size:13px;font-weight:700;margin-bottom:2px}
+.lpop-loc{font-size:11px;color:#94a3b8;margin-bottom:5px}
+.lpop-price{font-size:12px;font-weight:700;color:#2563eb;margin-bottom:8px}
+.lpop-btns{display:flex;gap:5px;flex-wrap:wrap}
+.hero{background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:12px;padding:22px;margin-bottom:16px}
+.hero h2{font-size:20px;font-weight:800;color:#fff;margin-bottom:4px}
+.hero p{font-size:13px;color:rgba(255,255,255,.8)}
+.place-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:13px}
+.pc{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.pc:hover{border-color:#93c5fd;transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.1)}
+.pc-img{position:relative;height:125px;overflow:hidden;background:#f1f5f9}
+.pc-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.pc:hover .pc-img img{transform:scale(1.05)}
+.pc-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:38px;background:linear-gradient(135deg,#f1f5f9,#e2e8f0)}
+.ptag{position:absolute;top:7px;left:7px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:11px}
+.ptag-nt{background:#16a34a;color:#fff}.ptag-ap{background:#d97706;color:#fff}.ptag-raf{background:#7c3aed;color:#fff}.ptag-park{background:#0d9488;color:#fff}.ptag-tp{background:#db2777;color:#fff}.ptag-o{background:#64748b;color:#fff}
+.pfree{position:absolute;top:7px;right:7px;background:#16a34a;color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:9px}
+.pc-body{padding:10px}
+.pc-name{font-size:12px;font-weight:700;margin-bottom:2px;line-height:1.3}
+.pc-loc{font-size:10px;color:#94a3b8;margin-bottom:4px}
+.pc-desc{font-size:10px;color:#94a3b8;line-height:1.5;margin-bottom:7px}
+.pc-foot{padding:7px 10px;border-top:1.5px solid #e2e8f0;display:flex;gap:5px;background:#f9fafb}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dh{text-align:center;font-size:10px;font-weight:700;color:#94a3b8;padding:4px 0}
+.cal-cell{min-height:62px;background:#f9fafb;border:1.5px solid #e2e8f0;border-radius:7px;padding:5px}
+.cal-cell.today{border-color:#2563eb;background:#eff6ff}.cal-cell.empty{background:transparent;border-color:transparent}
+.cal-num{font-size:10px;font-weight:700;color:#94a3b8;margin-bottom:2px}.cal-cell.today .cal-num{color:#2563eb}
+.cal-dot{font-size:9px;font-weight:700;padding:2px 3px;border-radius:3px;margin-bottom:1px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eff6ff,#f5f3ff);padding:16px}
+.login-box{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:36px;width:100%;max-width:380px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
+.tabs{display:flex;background:#f1f5f9;border-radius:8px;padding:3px;margin-bottom:16px;gap:2px}
+.tab{flex:1;padding:7px;text-align:center;font-size:12px;font-weight:600;border-radius:6px;cursor:pointer;color:#94a3b8}
+.tab.on{background:#fff;color:#1e293b;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.empty{text-align:center;padding:48px 20px;color:#94a3b8}
+.empty .ei{font-size:42px;opacity:.2;margin-bottom:10px}
+.empty h3{font-size:14px;font-weight:700;color:#cbd5e1;margin-bottom:4px}
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1.5px solid #e2e8f0;z-index:300;grid-template-columns:repeat(5,1fr);padding:5px 3px}
+.mob-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:9px;font-weight:600;color:#94a3b8;cursor:pointer;background:none;border:none;width:100%}
+.mob-btn.on{color:#2563eb}
+.mob-ol{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:190}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}
+.mt14{margin-top:14px}
+.flex-bw{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.toast{position:fixed;bottom:74px;right:15px;z-index:99999;padding:10px 15px;border-radius:9px;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.2);color:#fff;display:none}
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .mob-nav{display:grid}.mob-ol{display:block}
+  .pw{padding:12px;padding-bottom:68px}
+  .field-row{grid-template-columns:1fr}
+  .trip-grid,.place-grid{grid-template-columns:1fr}
+  .map-side{width:100%;max-height:220px;border-left:none;border-top:1.5px solid #e2e8f0}
+  .map-body{flex-direction:column}
+  #lmap{min-height:280px}
+}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<div id="lp" class="login-wrap" style="display:none">
+  <div class="login-box">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:24px;justify-content:center">
+      <div class="logo-icon" style="width:42px;height:42px;border-radius:11px">✈</div>
+      <div><div style="font-size:16px;font-weight:800">Days Out</div><div style="font-size:11px;color:#94a3b8">UK Trip Planner</div></div>
+    </div>
+    <div style="text-align:center;font-size:19px;font-weight:800;margin-bottom:3px">Welcome back</div>
+    <div style="text-align:center;font-size:13px;color:#94a3b8;margin-bottom:20px">Sign in to plan your days out</div>
+    <div class="tabs"><div class="tab on" onclick="swTab(0)">Sign In</div><div class="tab" onclick="swTab(1)">Register</div></div>
+    <div id="lerr" style="display:none;background:#fee2e2;border:1.5px solid #fecaca;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:600;color:#991b1b;margin-bottom:11px"></div>
+    <div class="field"><label>Username</label><input id="lu" type="text" placeholder="admin" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="field"><label>Password</label><input id="lpass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div id="l0"><button class="btn bp bfl" style="padding:10px" onclick="doLogin()">Sign In</button></div>
+    <div id="l1" style="display:none"><button class="btn bp bfl" style="padding:10px" onclick="showToast('Contact admin for an account')">Request Account</button></div>
+    <div style="margin-top:13px;font-size:11px;color:#94a3b8;text-align:center;background:#f8fafc;border-radius:7px;padding:8px;border:1px solid #e2e8f0">Demo: <strong style="color:#475569">admin / admin123</strong></div>
+  </div>
+</div>
+
+<div id="app" class="app" style="display:none">
+  <div id="mol" class="mob-ol" onclick="closeSB()"></div>
+  <aside id="sb" class="sidebar">
+    <div class="logo"><div class="logo-icon">✈</div><div><div class="logo-name">Days Out</div><div class="logo-sub">UK Trip Planner</div></div></div>
+    <nav class="nav">
+      <div class="nav-sec">Navigation</div>
+      <button class="nav-item active" data-p="dashboard" onclick="go('dashboard')"><span class="ni">🏠</span>Dashboard</button>
+      <button class="nav-item" data-p="trips" onclick="go('trips')"><span class="ni">📍</span>My Trips<span id="tbadge" class="nav-badge">0</span></button>
+      <button class="nav-item" data-p="map" onclick="go('map')"><span class="ni">🗺️</span>Map View</button>
+      <button class="nav-item" data-p="explore" onclick="go('explore')"><span class="ni">🧭</span>Explore</button>
+      <button class="nav-item" data-p="calendar" onclick="go('calendar')"><span class="ni">📅</span>Calendar</button>
+      <button class="nav-item" id="unav" data-p="users" onclick="go('users')" style="display:none"><span class="ni">👥</span>Users</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-av" id="uav">A</div>
+        <div style="flex:1;min-width:0"><div class="user-name" id="uname">Admin</div><div class="user-role" id="urole">admin</div></div>
+        <button class="btn bg" style="padding:5px;font-size:16px" onclick="doLogout()">🚪</button>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <button class="btn bg" style="font-size:20px" onclick="toggleSB()">☰</button>
+      <div class="topbar-title" id="pgtitle">Dashboard</div>
+      <button class="btn bp" onclick="openTM()">+ Add Trip</button>
+    </div>
+    <div class="pw" id="pw"><div class="inner" id="pc"></div></div>
+  </div>
+  <nav class="mob-nav">
+    <button class="mob-btn on" data-p="dashboard" onclick="go('dashboard')"><span class="ni">🏠</span>Home</button>
+    <button class="mob-btn" data-p="trips" onclick="go('trips')"><span class="ni">📍</span>Trips</button>
+    <button class="mob-btn" data-p="map" onclick="go('map')"><span class="ni">🗺️</span>Map</button>
+    <button class="mob-btn" data-p="explore" onclick="go('explore')"><span class="ni">🧭</span>Explore</button>
+    <button class="mob-btn" data-p="calendar" onclick="go('calendar')"><span class="ni">📅</span>Cal</button>
+  </nav>
+</div>
+
+<div id="tm" class="overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-hd"><div class="modal-title" id="tm-t">Add Trip</div><button class="btn bg" style="font-size:18px" onclick="closeTM()">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="t-id"><input type="hidden" id="t-lat"><input type="hidden" id="t-lng"><input type="hidden" id="t-em">
+      <div class="field"><label>Trip Name *</label><input type="text" id="t-name" placeholder="e.g. Chatsworth House"></div>
+      <div class="field-row">
+        <div class="field"><label>Location</label><input type="text" id="t-loc" placeholder="e.g. Derbyshire"></div>
+        <div class="field"><label>Category</label><select id="t-cat"><option value="">Select...</option><option>Garden</option><option>Historic House</option><option>Castle</option><option>Abbey</option><option>Palace</option><option>Park</option><option>Natural Wonder</option><option>Museum</option><option>Airshow</option><option>Airport</option><option>Beach</option><option>Theme Park</option><option>Zoo</option><option>National Park</option><option>Historic Site</option><option>Other</option></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Date</label><input type="date" id="t-date"></div>
+        <div class="field"><label>Time</label><input type="time" id="t-time"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Price (£)</label><input type="number" id="t-price" placeholder="0" min="0"></div>
+        <div class="field"><label>Status</label><select id="t-st"><option value="planned">Planned</option><option value="booked">Booked</option><option value="completed">Completed</option></select></div>
+      </div>
+      <div class="field"><label>Ticket URL</label><input type="url" id="t-ticket" placeholder="https://..."></div>
+      <div class="field"><label>Website URL</label><input type="url" id="t-web" placeholder="https://..."></div>
+      <div class="field"><label>Photo URL</label><input type="url" id="t-img" placeholder="https://..."></div>
+      <div class="field"><label>Notes &amp; Tips</label><textarea id="t-notes" rows="3" style="resize:vertical"></textarea></div>
+    </div>
+    <div class="modal-ft"><button class="btn bs" onclick="closeTM()">Cancel</button><button class="btn bp" onclick="saveTrip()">✓ Save Trip</button></div>
+  </div>
+</div>
+
+<div id="dm" class="overlay" style="display:none">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-hd"><div class="modal-title" id="dm-t">Trip</div><button class="btn bg" style="font-size:18px" onclick="closeDM()">✕</button></div>
+    <div id="dm-body"></div>
+    <div class="modal-ft"><button class="btn bd bsm" onclick="delCT()">🗑 Delete</button><div style="flex:1"></div><button class="btn bs" onclick="closeDM()">Close</button><button class="btn bp" onclick="editCT()">✏ Edit</button></div>
+  </div>
+</div>
+<input type="file" id="photoInput" accept="image/*" style="display:none" onchange="onPhotoPick()">
+<script>
+var PL=[
+  // ── NATIONAL TRUST: SOUTH WEST ──
+  {id:"nt01",name:"Chatsworth House",loc:"Bakewell, Derbyshire",type:"National Trust",cat:"Historic House",lat:53.23,lng:-1.61,e:"🏰",price:"£25",free:false,url:"https://www.chatsworth.org",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Chatsworth_House_in_2014.jpg/480px-Chatsworth_House_in_2014.jpg",desc:"One of England's finest stately homes."},
+  {id:"nt02",name:"Giant's Causeway",loc:"County Antrim, N. Ireland",type:"National Trust",cat:"Natural Wonder",lat:55.24,lng:-6.51,e:"🪨",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/giants-causeway",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Giantscauseway.jpg/480px-Giantscauseway.jpg",desc:"UNESCO World Heritage Site."},
+  {id:"nt03",name:"Bodiam Castle",loc:"East Sussex",type:"National Trust",cat:"Castle",lat:51.00,lng:0.55,e:"🏯",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/bodiam-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Bodiam-castle-10My8-1197.jpg/480px-Bodiam-castle-10My8-1197.jpg",desc:"Fairy-tale medieval moated castle."},
+  {id:"nt04",name:"Sissinghurst Castle Garden",loc:"Cranbrook, Kent",type:"National Trust",cat:"Garden",lat:51.11,lng:0.57,e:"🌹",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/sissinghurst-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Sissinghurst_Castle_Garden_-_geograph.org.uk_-_895694.jpg/480px-Sissinghurst_Castle_Garden_-_geograph.org.uk_-_895694.jpg",desc:"Celebrated garden created by Vita Sackville-West."},
+  {id:"nt05",name:"Fountains Abbey",loc:"Ripon, North Yorkshire",type:"National Trust",cat:"Abbey",lat:54.12,lng:-1.57,e:"🏛",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/fountains-abbey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Fountains_Abbey_West_Front.jpg/480px-Fountains_Abbey_West_Front.jpg",desc:"UNESCO 12th-century Cistercian abbey ruins."},
+  {id:"nt06",name:"Stourhead",loc:"Mere, Wiltshire",type:"National Trust",cat:"Garden",lat:51.10,lng:-2.32,e:"🌊",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/stourhead",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Stourhead_garden.jpg/480px-Stourhead_garden.jpg",desc:"Iconic landscape garden with lake."},
+  {id:"nt07",name:"Lacock Abbey",loc:"Chippenham, Wiltshire",type:"National Trust",cat:"Abbey",lat:51.41,lng:-2.12,e:"⛪",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/lacock-abbey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Lacock_Abbey_-_geograph.org.uk_-_1765006.jpg/480px-Lacock_Abbey_-_geograph.org.uk_-_1765006.jpg",desc:"Medieval abbey and popular film location."},
+  {id:"nt08",name:"Blenheim Palace",loc:"Woodstock, Oxfordshire",type:"National Trust",cat:"Palace",lat:51.84,lng:-1.36,e:"🏛",price:"£32",free:false,url:"https://www.blenheimpalace.com",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Blenheim_Palace_IMG_3673.jpg/480px-Blenheim_Palace_IMG_3673.jpg",desc:"Churchill's birthplace, UNESCO Baroque palace."},
+  {id:"nt09",name:"Hadrian's Wall",loc:"Northumberland",type:"National Trust",cat:"Historic Site",lat:54.99,lng:-2.10,e:"🧱",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/hadrians-wall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Hadrian%27s_Wall_at_Greenhead_Lough.jpg/480px-Hadrian%27s_Wall_at_Greenhead_Lough.jpg",desc:"Roman fortification across northern England."},
+  {id:"nt10",name:"Tyntesfield",loc:"Wraxall, North Somerset",type:"National Trust",cat:"Historic House",lat:51.44,lng:-2.73,e:"🏰",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/tyntesfield",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Tyntesfield%2C_North_Somerset.jpg/480px-Tyntesfield%2C_North_Somerset.jpg",desc:"Victorian Gothic Revival mansion."},
+  {id:"nt11",name:"Dunstanburgh Castle",loc:"Alnwick, Northumberland",type:"National Trust",cat:"Castle",lat:55.48,lng:-1.60,e:"🏯",price:"£8",free:false,url:"https://www.nationaltrust.org.uk/dunstanburgh-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Dunstanburgh_castle.jpg/480px-Dunstanburgh_castle.jpg",desc:"Dramatic ruined castle on a rocky headland."},
+  {id:"nt12",name:"Bodnant Garden",loc:"Tal-y-Cafn, Conwy",type:"National Trust",cat:"Garden",lat:53.22,lng:-3.80,e:"🌸",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/bodnant-garden",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Bodnant_Garden_-_geograph.org.uk_-_1385955.jpg/480px-Bodnant_Garden_-_geograph.org.uk_-_1385955.jpg",desc:"Finest gardens in Wales."},
+  {id:"nt13",name:"Polesden Lacey",loc:"Great Bookham, Surrey",type:"National Trust",cat:"Historic House",lat:51.26,lng:-0.36,e:"🏡",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/polesden-lacey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Polesden_Lacey_-_geograph.org.uk_-_834034.jpg/480px-Polesden_Lacey_-_geograph.org.uk_-_834034.jpg",desc:"Edwardian country house, Surrey Hills."},
+  {id:"nt14",name:"Chartwell",loc:"Westerham, Kent",type:"National Trust",cat:"Historic House",lat:51.17,lng:0.06,e:"🏠",price:"£17",free:false,url:"https://www.nationaltrust.org.uk/chartwell",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Chartwell_-_geograph.org.uk_-_1460773.jpg/480px-Chartwell_-_geograph.org.uk_-_1460773.jpg",desc:"Winston Churchill's much-loved family home."},
+  {id:"nt15",name:"Knole",loc:"Sevenoaks, Kent",type:"National Trust",cat:"Historic House",lat:51.27,lng:0.19,e:"🏰",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/knole",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Knole_house.jpg/480px-Knole_house.jpg",desc:"One of England's largest houses, set in a deer park."},
+  {id:"nt16",name:"Ightham Mote",loc:"Sevenoaks, Kent",type:"National Trust",cat:"Historic House",lat:51.24,lng:0.20,e:"🏰",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/ightham-mote",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Ightham_Mote_2011.jpg/480px-Ightham_Mote_2011.jpg",desc:"Stunning medieval moated manor house."},
+  {id:"nt17",name:"Scotney Castle",loc:"Lamberhurst, Kent",type:"National Trust",cat:"Castle",lat:51.08,lng:0.38,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/scotney-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Scotney_Castle.jpg/480px-Scotney_Castle.jpg",desc:"Picturesque ruined castle surrounded by moat."},
+  {id:"nt18",name:"Wakehurst",loc:"Ardingly, West Sussex",type:"National Trust",cat:"Garden",lat:51.06,lng:-0.07,e:"🌿",price:"£18",free:false,url:"https://www.kew.org/wakehurst",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Wakehurst_Place_gardens_-_geograph.org.uk_-_403524.jpg/480px-Wakehurst_Place_gardens_-_geograph.org.uk_-_403524.jpg",desc:"Kew's wild botanic garden in Sussex."},
+  {id:"nt19",name:"Petworth House",loc:"Petworth, West Sussex",type:"National Trust",cat:"Historic House",lat:50.99,lng:-0.61,e:"🏛",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/petworth",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Petworth_House_-_geograph.org.uk_-_990459.jpg/480px-Petworth_House_-_geograph.org.uk_-_990459.jpg",desc:"Late 17th-century mansion with outstanding art collection."},
+  {id:"nt20",name:"Uppark House",loc:"South Harting, West Sussex",type:"National Trust",cat:"Historic House",lat:50.96,lng:-0.87,e:"🏠",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/uppark",img:"",desc:"Late 17th-century house with fine Georgian interiors."},
+  {id:"nt21",name:"Box Hill",loc:"Dorking, Surrey",type:"National Trust",cat:"Natural Wonder",lat:51.26,lng:-0.30,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/box-hill",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/Box_Hill%2C_Surrey_-_geograph.org.uk_-_778697.jpg/480px-Box_Hill%2C_Surrey_-_geograph.org.uk_-_778697.jpg",desc:"Famous viewpoint above the Surrey Hills."},
+  {id:"nt22",name:"Ham House",loc:"Richmond, London",type:"National Trust",cat:"Historic House",lat:51.44,lng:-0.31,e:"🏠",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/ham-house",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Ham_House_-_geograph.org.uk_-_1269095.jpg/480px-Ham_House_-_geograph.org.uk_-_1269095.jpg",desc:"17th-century house and garden on the Thames."},
+  {id:"nt23",name:"Osterley Park",loc:"Isleworth, London",type:"National Trust",cat:"Historic House",lat:51.49,lng:-0.36,e:"🏛",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/osterley-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Osterley_Park_-_geograph.org.uk_-_395484.jpg/480px-Osterley_Park_-_geograph.org.uk_-_395484.jpg",desc:"Neo-classical villa designed by Robert Adam."},
+  {id:"nt24",name:"Cliveden",loc:"Taplow, Buckinghamshire",type:"National Trust",cat:"Garden",lat:51.56,lng:-0.69,e:"🌳",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/cliveden",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Cliveden_House_-_geograph.org.uk_-_28696.jpg/480px-Cliveden_House_-_geograph.org.uk_-_28696.jpg",desc:"Spectacular garden above the Thames."},
+  {id:"nt25",name:"Waddesdon Manor",loc:"Aylesbury, Buckinghamshire",type:"National Trust",cat:"Historic House",lat:51.85,lng:-1.00,e:"🏰",price:"£18",free:false,url:"https://www.nationaltrust.org.uk/waddesdon-manor",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Waddesdon_Manor.jpg/480px-Waddesdon_Manor.jpg",desc:"French Renaissance chateau built by the Rothschilds."},
+  {id:"nt26",name:"Stowe Gardens",loc:"Buckingham, Buckinghamshire",type:"National Trust",cat:"Garden",lat:52.01,lng:-1.02,e:"🌿",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/stowe",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Stowe_park_-_geograph.org.uk_-_1009022.jpg/480px-Stowe_park_-_geograph.org.uk_-_1009022.jpg",desc:"One of Britain's most influential landscape gardens."},
+  {id:"nt27",name:"Claydon House",loc:"Middle Claydon, Buckinghamshire",type:"National Trust",cat:"Historic House",lat:51.94,lng:-1.01,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/claydon",img:"",desc:"18th-century house associated with Florence Nightingale."},
+  {id:"nt28",name:"Hughenden Manor",loc:"High Wycombe, Buckinghamshire",type:"National Trust",cat:"Historic House",lat:51.65,lng:-0.75,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/hughenden",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Hughenden_Manor_-_geograph.org.uk_-_1408050.jpg/480px-Hughenden_Manor_-_geograph.org.uk_-_1408050.jpg",desc:"Victorian home of Prime Minister Benjamin Disraeli."},
+  {id:"nt29",name:"Hidcote",loc:"Chipping Campden, Gloucestershire",type:"National Trust",cat:"Garden",lat:52.09,lng:-1.77,e:"🌸",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/hidcote",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Hidcote_Manor_Garden_-_geograph.org.uk_-_1406994.jpg/480px-Hidcote_Manor_Garden_-_geograph.org.uk_-_1406994.jpg",desc:"One of England's greatest Arts and Crafts gardens."},
+  {id:"nt30",name:"Snowshill Manor",loc:"Broadway, Gloucestershire",type:"National Trust",cat:"Historic House",lat:52.02,lng:-1.84,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/snowshill-manor",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Snowshill_Manor_2.jpg/480px-Snowshill_Manor_2.jpg",desc:"Manor house with an eccentric collection of craftsmanship."},
+  {id:"nt31",name:"Dyrham Park",loc:"Dyrham, South Gloucestershire",type:"National Trust",cat:"Historic House",lat:51.50,lng:-2.34,e:"🏠",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/dyrham-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Dyrham_Park_-_geograph.org.uk_-_738924.jpg/480px-Dyrham_Park_-_geograph.org.uk_-_738924.jpg",desc:"Late 17th-century baroque mansion with deer park."},
+  {id:"nt32",name:"Chedworth Roman Villa",loc:"Yanworth, Gloucestershire",type:"National Trust",cat:"Historic Site",lat:51.82,lng:-1.90,e:"🏛",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/chedworth-roman-villa",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Chedworth_Roman_Villa_-_geograph.org.uk_-_757948.jpg/480px-Chedworth_Roman_Villa_-_geograph.org.uk_-_757948.jpg",desc:"One of the finest Romano-British villas in the country."},
+  {id:"nt33",name:"Attingham Park",loc:"Shrewsbury, Shropshire",type:"National Trust",cat:"Historic House",lat:52.71,lng:-2.62,e:"🏛",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/attingham-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Attingham_Park.jpg/480px-Attingham_Park.jpg",desc:"Elegant late 18th-century neo-classical mansion."},
+  {id:"nt34",name:"Carding Mill Valley",loc:"Church Stretton, Shropshire",type:"National Trust",cat:"Natural Wonder",lat:52.53,lng:-2.82,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/carding-mill-valley",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Carding_Mill_Valley_-_geograph.org.uk_-_1474434.jpg/480px-Carding_Mill_Valley_-_geograph.org.uk_-_1474434.jpg",desc:"Stunning valley in the Long Mynd hills."},
+  {id:"nt35",name:"Wightwick Manor",loc:"Wolverhampton, West Midlands",type:"National Trust",cat:"Historic House",lat:52.57,lng:-2.19,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/wightwick-manor",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Wightwick_Manor_-_geograph.org.uk_-_1452296.jpg/480px-Wightwick_Manor_-_geograph.org.uk_-_1452296.jpg",desc:"Victorian manor filled with Pre-Raphaelite treasures."},
+  {id:"nt36",name:"Baddesley Clinton",loc:"Knowle, Warwickshire",type:"National Trust",cat:"Historic House",lat:52.36,lng:-1.72,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/baddesley-clinton",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Baddesley_Clinton.jpg/480px-Baddesley_Clinton.jpg",desc:"Atmospheric medieval moated manor house."},
+  {id:"nt37",name:"Packwood House",loc:"Lapworth, Warwickshire",type:"National Trust",cat:"Historic House",lat:52.34,lng:-1.71,e:"🌿",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/packwood-house",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Packwood_House_-_geograph.org.uk_-_1416419.jpg/480px-Packwood_House_-_geograph.org.uk_-_1416419.jpg",desc:"Timber-framed house with famous yew garden."},
+  {id:"nt38",name:"Upton House",loc:"Banbury, Warwickshire",type:"National Trust",cat:"Historic House",lat:52.08,lng:-1.50,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/upton-house",img:"",desc:"Late 17th-century house with outstanding art collection."},
+  {id:"nt39",name:"Canons Ashby",loc:"Daventry, Northamptonshire",type:"National Trust",cat:"Historic House",lat:52.14,lng:-1.14,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/canons-ashby",img:"",desc:"Rare example of a manor house largely unchanged since 1710."},
+  {id:"nt40",name:"Lyveden",loc:"Oundle, Northamptonshire",type:"National Trust",cat:"Historic Site",lat:52.43,lng:-0.52,e:"🏚",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/lyveden",img:"",desc:"Haunting unfinished Tudor garden building."},
+  {id:"nt41",name:"Anglesey Abbey",loc:"Lode, Cambridgeshire",type:"National Trust",cat:"Garden",lat:52.23,lng:0.22,e:"🌸",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/anglesey-abbey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Anglesey_Abbey_-_geograph.org.uk_-_1182261.jpg/480px-Anglesey_Abbey_-_geograph.org.uk_-_1182261.jpg",desc:"100-acre winter garden with classical statuary."},
+  {id:"nt42",name:"Wicken Fen",loc:"Ely, Cambridgeshire",type:"National Trust",cat:"Natural Wonder",lat:52.30,lng:0.30,e:"🦢",price:"£8",free:false,url:"https://www.nationaltrust.org.uk/wicken-fen",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Wicken_Fen_-_geograph.org.uk_-_1424434.jpg/480px-Wicken_Fen_-_geograph.org.uk_-_1424434.jpg",desc:"Britain's oldest nature reserve, ancient fenland."},
+  {id:"nt43",name:"Felbrigg Hall",loc:"Cromer, Norfolk",type:"National Trust",cat:"Historic House",lat:52.90,lng:1.20,e:"🏠",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/felbrigg-hall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Felbrigg_Hall_-_geograph.org.uk_-_1003673.jpg/480px-Felbrigg_Hall_-_geograph.org.uk_-_1003673.jpg",desc:"One of the finest 17th-century houses in East Anglia."},
+  {id:"nt44",name:"Blickling Estate",loc:"Aylsham, Norfolk",type:"National Trust",cat:"Historic House",lat:52.82,lng:1.24,e:"🏰",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/blickling-estate",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Blickling_Hall.jpg/480px-Blickling_Hall.jpg",desc:"Spectacular Jacobean house with famous Long Gallery."},
+  {id:"nt45",name:"Oxburgh Hall",loc:"Swaffham, Norfolk",type:"National Trust",cat:"Historic House",lat:52.60,lng:0.59,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/oxburgh-hall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Oxburgh_Hall_-_geograph.org.uk_-_1382984.jpg/480px-Oxburgh_Hall_-_geograph.org.uk_-_1382984.jpg",desc:"Moated manor house built in 1482."},
+  {id:"nt46",name:"Ickworth",loc:"Bury St Edmunds, Suffolk",type:"National Trust",cat:"Historic House",lat:52.19,lng:0.62,e:"🏛",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/ickworth",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Ickworth_House.jpg/480px-Ickworth_House.jpg",desc:"Eccentric 18th-century house with magnificent Rotunda."},
+  {id:"nt47",name:"Melford Hall",loc:"Long Melford, Suffolk",type:"National Trust",cat:"Historic House",lat:52.09,lng:0.72,e:"🏠",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/melford-hall",img:"",desc:"Turreted Tudor mansion with Beatrix Potter connections."},
+  {id:"nt48",name:"Hardwick Hall",loc:"Chesterfield, Derbyshire",type:"National Trust",cat:"Historic House",lat:53.16,lng:-1.32,e:"🏰",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/hardwick",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Hardwick_Hall%2C_Derbyshire.jpg/480px-Hardwick_Hall%2C_Derbyshire.jpg",desc:"Magnificent Elizabethan mansion built for Bess of Hardwick."},
+  {id:"nt49",name:"Kedleston Hall",loc:"Derby, Derbyshire",type:"National Trust",cat:"Historic House",lat:52.97,lng:-1.55,e:"🏛",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/kedleston-hall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Kedleston_Hall.jpg/480px-Kedleston_Hall.jpg",desc:"Stunning neo-classical palace designed by Robert Adam."},
+  {id:"nt50",name:"Sudbury Hall",loc:"Ashbourne, Derbyshire",type:"National Trust",cat:"Historic House",lat:52.93,lng:-1.72,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/sudbury-hall",img:"",desc:"Restoration-period mansion with fine plasterwork."},
+  {id:"nt51",name:"Calke Abbey",loc:"Ticknall, Derbyshire",type:"National Trust",cat:"Historic House",lat:52.77,lng:-1.46,e:"🏚",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/calke-abbey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Calke_Abbey_-_geograph.org.uk_-_1382012.jpg/480px-Calke_Abbey_-_geograph.org.uk_-_1382012.jpg",desc:"The house that time forgot - frozen in decline."},
+  {id:"nt52",name:"Lyme Park",loc:"Stockport, Cheshire",type:"National Trust",cat:"Historic House",lat:53.36,lng:-2.06,e:"🏰",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/lyme",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Lyme_Park_-_geograph.org.uk_-_1444895.jpg/480px-Lyme_Park_-_geograph.org.uk_-_1444895.jpg",desc:"Magnificent house and estate featured in Pride and Prejudice."},
+  {id:"nt53",name:"Tatton Park",loc:"Knutsford, Cheshire",type:"National Trust",cat:"Historic House",lat:53.33,lng:-2.36,e:"🏛",price:"£7",free:false,url:"https://www.nationaltrust.org.uk/tatton-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Tatton_Park_%28geograph_5394038%29.jpg/480px-Tatton_Park_%28geograph_5394038%29.jpg",desc:"Neo-classical mansion with Japanese garden."},
+  {id:"nt54",name:"Erddig",loc:"Wrexham, Wales",type:"National Trust",cat:"Historic House",lat:53.04,lng:-3.01,e:"🏠",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/erddig",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Erddig.jpg/480px-Erddig.jpg",desc:"Late 17th-century house with remarkable servant's portraits."},
+  {id:"nt55",name:"Powis Castle",loc:"Welshpool, Powys",type:"National Trust",cat:"Castle",lat:52.65,lng:-3.16,e:"🏯",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/powis-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/PowisCastle.jpg/480px-PowisCastle.jpg",desc:"Medieval castle with spectacular terraced gardens."},
+  {id:"nt56",name:"Plas Newydd",loc:"Llanfairpwll, Anglesey",type:"National Trust",cat:"Historic House",lat:53.20,lng:-4.21,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/plas-newydd",img:"",desc:"18th-century house on the shores of the Menai Strait."},
+  {id:"nt57",name:"Penrhyn Castle",loc:"Bangor, Gwynedd",type:"National Trust",cat:"Castle",lat:53.23,lng:-4.05,e:"🏯",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/penrhyn-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Penrhyn_Castle_cropped.jpg/480px-Penrhyn_Castle_cropped.jpg",desc:"Vast neo-Norman castle built in the 19th century."},
+  {id:"nt58",name:"Chirk Castle",loc:"Chirk, Wrexham",type:"National Trust",cat:"Castle",lat:52.94,lng:-3.07,e:"🏯",price:"£15",free:false,url:"https://www.nationaltrust.org.uk/chirk-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Chirk_castle_1.jpg/480px-Chirk_castle_1.jpg",desc:"Border castle inhabited for over 700 years."},
+  {id:"nt59",name:"Lanhydrock",loc:"Bodmin, Cornwall",type:"National Trust",cat:"Historic House",lat:50.45,lng:-4.72,e:"🏰",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/lanhydrock",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Lanhydrock_House.jpg/480px-Lanhydrock_House.jpg",desc:"Victorian country house with stunning gardens."},
+  {id:"nt60",name:"St Michael's Mount",loc:"Marazion, Cornwall",type:"National Trust",cat:"Castle",lat:50.12,lng:-5.48,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/st-michaels-mount",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/St._Michaels_Mount_2007.jpg/480px-St._Michaels_Mount_2007.jpg",desc:"Island castle reached by causeway at low tide."},
+  {id:"nt61",name:"Antony House",loc:"Torpoint, Cornwall",type:"National Trust",cat:"Historic House",lat:50.36,lng:-4.21,e:"🏠",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/antony",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Antony_House.jpg/480px-Antony_House.jpg",desc:"Early 18th-century house with superb gardens."},
+  {id:"nt62",name:"Cotehele",loc:"Calstock, Cornwall",type:"National Trust",cat:"Historic House",lat:50.49,lng:-4.22,e:"🏰",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/cotehele",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Cotehele.jpg/480px-Cotehele.jpg",desc:"Medieval house largely unchanged since Tudor times."},
+  {id:"nt63",name:"Trelissick Garden",loc:"Feock, Cornwall",type:"National Trust",cat:"Garden",lat:50.20,lng:-5.05,e:"🌸",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/trelissick",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Trelissick_House_-_geograph.org.uk_-_1037965.jpg/480px-Trelissick_House_-_geograph.org.uk_-_1037965.jpg",desc:"Parkland and garden with panoramic estuary views."},
+  {id:"nt64",name:"Glendurgan Garden",loc:"Mawnan Smith, Cornwall",type:"National Trust",cat:"Garden",lat:50.09,lng:-5.10,e:"🌿",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/glendurgan-garden",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/Glendurgan_Garden_-_geograph.org.uk_-_1272706.jpg/480px-Glendurgan_Garden_-_geograph.org.uk_-_1272706.jpg",desc:"Beautiful valley garden with a Victorian maze."},
+  {id:"nt65",name:"Kynance Cove",loc:"Lizard Peninsula, Cornwall",type:"National Trust",cat:"Natural Wonder",lat:49.97,lng:-5.23,e:"🏖",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/kynance-cove",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Kynance_Cove_-_geograph.org.uk_-_1270975.jpg/480px-Kynance_Cove_-_geograph.org.uk_-_1270975.jpg",desc:"Stunning coastal cove with turquoise water."},
+  {id:"nt66",name:"Buckland Abbey",loc:"Yelverton, Devon",type:"National Trust",cat:"Abbey",lat:50.48,lng:-4.10,e:"⛪",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/buckland-abbey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/78/Buckland_Abbey%2C_Devon.jpg/480px-Buckland_Abbey%2C_Devon.jpg",desc:"Former monastery home of Sir Francis Drake."},
+  {id:"nt67",name:"Castle Drogo",loc:"Drewsteignton, Devon",type:"National Trust",cat:"Castle",lat:50.69,lng:-3.81,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/castle-drogo",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Castle_Drogo.jpg/480px-Castle_Drogo.jpg",desc:"The last castle to be built in England."},
+  {id:"nt68",name:"Killerton",loc:"Broadclyst, Devon",type:"National Trust",cat:"Historic House",lat:50.80,lng:-3.48,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/killerton",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Killerton_House_-_geograph.org.uk_-_1399013.jpg/480px-Killerton_House_-_geograph.org.uk_-_1399013.jpg",desc:"18th-century house with hillside garden and arboretum."},
+  {id:"nt69",name:"Saltram",loc:"Plymouth, Devon",type:"National Trust",cat:"Historic House",lat:50.37,lng:-4.08,e:"🏛",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/saltram",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Saltram_House.jpg/480px-Saltram_House.jpg",desc:"George II mansion with Robert Adam interiors."},
+  {id:"nt70",name:"Greenway",loc:"Churston Ferrers, Devon",type:"National Trust",cat:"Historic House",lat:50.36,lng:-3.60,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/greenway",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Greenway_House_-_geograph.org.uk_-_1584702.jpg/480px-Greenway_House_-_geograph.org.uk_-_1584702.jpg",desc:"Agatha Christie's much-loved holiday home."},
+  {id:"nt71",name:"Lydford Gorge",loc:"Lydford, Devon",type:"National Trust",cat:"Natural Wonder",lat:50.65,lng:-4.10,e:"💧",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/lydford-gorge",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Lydford_Gorge_-_geograph.org.uk_-_1272934.jpg/480px-Lydford_Gorge_-_geograph.org.uk_-_1272934.jpg",desc:"Devon's deepest gorge with dramatic waterfalls."},
+  {id:"nt72",name:"A La Ronde",loc:"Exmouth, Devon",type:"National Trust",cat:"Historic House",lat:50.62,lng:-3.39,e:"🏠",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/a-la-ronde",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/A_la_Ronde_-_geograph.org.uk_-_1407013.jpg/480px-A_la_Ronde_-_geograph.org.uk_-_1407013.jpg",desc:"Unique 16-sided house decorated with shells and feathers."},
+  {id:"nt73",name:"Montacute House",loc:"Yeovil, Somerset",type:"National Trust",cat:"Historic House",lat:50.94,lng:-2.72,e:"🏛",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/montacute-house",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Montacute_House.jpg/480px-Montacute_House.jpg",desc:"Magnificent Elizabethan mansion with formal gardens."},
+  {id:"nt74",name:"Dunster Castle",loc:"Dunster, Somerset",type:"National Trust",cat:"Castle",lat:51.18,lng:-3.44,e:"🏯",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/dunster-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Dunster_castle.jpg/480px-Dunster_castle.jpg",desc:"Dramatic hillside castle with 1,000 years of history."},
+  {id:"nt75",name:"Glastonbury Tor",loc:"Glastonbury, Somerset",type:"National Trust",cat:"Natural Wonder",lat:51.14,lng:-2.70,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/glastonbury-tor",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Glastonbury_Tor_from_above.jpg/480px-Glastonbury_Tor_from_above.jpg",desc:"Iconic hilltop with medieval tower and far-reaching views."},
+  {id:"nt76",name:"Cheddar Gorge",loc:"Cheddar, Somerset",type:"National Trust",cat:"Natural Wonder",lat:51.29,lng:-2.76,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/cheddar-gorge",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Cheddar_Gorge.jpg/480px-Cheddar_Gorge.jpg",desc:"England's largest gorge with limestone cliffs."},
+  {id:"nt77",name:"Prior Park",loc:"Bath, Somerset",type:"National Trust",cat:"Garden",lat:51.37,lng:-2.35,e:"🌿",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/prior-park-landscape-garden",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Prior_Park_-_geograph.org.uk_-_1451042.jpg/480px-Prior_Park_-_geograph.org.uk_-_1451042.jpg",desc:"Sweeping 18th-century landscape garden overlooking Bath."},
+  {id:"nt78",name:"Avebury",loc:"Marlborough, Wiltshire",type:"National Trust",cat:"Historic Site",lat:51.43,lng:-1.85,e:"🗿",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/avebury",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Avebury_hennig.jpg/480px-Avebury_hennig.jpg",desc:"World's largest prehistoric stone circle."},
+  {id:"nt79",name:"Stonehenge",loc:"Amesbury, Wiltshire",type:"National Trust",cat:"Historic Site",lat:51.18,lng:-1.83,e:"🗿",price:"£20",free:false,url:"https://www.english-heritage.org.uk/stonehenge",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Stonehenge2007_07_30.jpg/480px-Stonehenge2007_07_30.jpg",desc:"World-famous prehistoric monument, UNESCO World Heritage Site."},
+  {id:"nt80",name:"Kingston Lacy",loc:"Wimborne, Dorset",type:"National Trust",cat:"Historic House",lat:50.81,lng:-2.02,e:"🏠",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/kingston-lacy",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Kingston_Lacy_House.jpg/480px-Kingston_Lacy_House.jpg",desc:"17th-century mansion with outstanding art collection."},
+  {id:"nt81",name:"Corfe Castle",loc:"Wareham, Dorset",type:"National Trust",cat:"Castle",lat:50.64,lng:-2.06,e:"🏯",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/corfe-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Corfe_Castle_aerial_view.jpg/480px-Corfe_Castle_aerial_view.jpg",desc:"Dramatic ruined castle on a hilltop in the Purbecks."},
+  {id:"nt82",name:"White Cliffs of Dover",loc:"Dover, Kent",type:"National Trust",cat:"Natural Wonder",lat:51.13,lng:1.37,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/white-cliffs-of-dover",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/White_cliffs_of_dover_02.jpg/480px-White_cliffs_of_dover_02.jpg",desc:"Britain's iconic chalk cliffs overlooking the Channel."},
+  {id:"nt83",name:"Runnymede",loc:"Egham, Surrey",type:"National Trust",cat:"Historic Site",lat:51.44,lng:-0.56,e:"📜",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/runnymede",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Runnymede_-_geograph.org.uk_-_1298374.jpg/480px-Runnymede_-_geograph.org.uk_-_1298374.jpg",desc:"Meadows where Magna Carta was sealed in 1215."},
+  {id:"nt84",name:"Beningbrough Hall",loc:"York, North Yorkshire",type:"National Trust",cat:"Historic House",lat:54.03,lng:-1.20,e:"🏠",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/beningbrough-hall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Beningbrough_Hall_-_geograph.org.uk_-_1453342.jpg/480px-Beningbrough_Hall_-_geograph.org.uk_-_1453342.jpg",desc:"Baroque mansion with portrait gallery."},
+  {id:"nt85",name:"Nunnington Hall",loc:"Helmsley, North Yorkshire",type:"National Trust",cat:"Historic House",lat:54.16,lng:-1.01,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/nunnington-hall",img:"",desc:"17th-century manor house with famous dolls house collection."},
+  {id:"nt86",name:"Treasurer's House York",loc:"York, North Yorkshire",type:"National Trust",cat:"Historic House",lat:53.96,lng:-1.08,e:"🏠",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/treasurers-house-york",img:"",desc:"Medieval house rebuilt in the 17th century, near York Minster."},
+  {id:"nt87",name:"Brimham Rocks",loc:"Pateley Bridge, North Yorkshire",type:"National Trust",cat:"Natural Wonder",lat:54.07,lng:-1.70,e:"🪨",price:"£5",free:false,url:"https://www.nationaltrust.org.uk/brimham-rocks",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Brimham_Rocks_-_geograph.org.uk_-_1470432.jpg/480px-Brimham_Rocks_-_geograph.org.uk_-_1470432.jpg",desc:"Dramatically shaped millstone grit rock formations."},
+  {id:"nt88",name:"Rievaulx Terrace",loc:"Helmsley, North Yorkshire",type:"National Trust",cat:"Garden",lat:54.26,lng:-1.12,e:"🌿",price:"£8",free:false,url:"https://www.nationaltrust.org.uk/rievaulx-terrace",img:"",desc:"18th-century terrace with views over Rievaulx Abbey ruins."},
+  {id:"nt89",name:"Ormesby Hall",loc:"Middlesbrough, North Yorkshire",type:"National Trust",cat:"Historic House",lat:54.55,lng:-1.17,e:"🏠",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/ormesby-hall",img:"",desc:"Elegant 18th-century mansion in Teesside."},
+  {id:"nt90",name:"Wallington",loc:"Morpeth, Northumberland",type:"National Trust",cat:"Historic House",lat:55.14,lng:-1.86,e:"🏠",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/wallington",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Wallington_Hall_-_geograph.org.uk_-_1424343.jpg/480px-Wallington_Hall_-_geograph.org.uk_-_1424343.jpg",desc:"17th-century house with a remarkable collection."},
+  {id:"nt91",name:"Cragside",loc:"Rothbury, Northumberland",type:"National Trust",cat:"Historic House",lat:55.32,lng:-1.91,e:"🏠",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/cragside",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Cragside_-_geograph.org.uk_-_1495219.jpg/480px-Cragside_-_geograph.org.uk_-_1495219.jpg",desc:"First house in the world lit by hydroelectric power."},
+  {id:"nt92",name:"Seaton Delaval Hall",loc:"Whitley Bay, Northumberland",type:"National Trust",cat:"Historic House",lat:55.07,lng:-1.52,e:"🏚",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/seaton-delaval-hall",img:"",desc:"Dramatic baroque mansion, partially ruined by fire."},
+  {id:"nt93",name:"Sizergh Castle",loc:"Kendal, Cumbria",type:"National Trust",cat:"Castle",lat:54.28,lng:-2.73,e:"🏯",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/sizergh",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Sizergh_Castle.jpg/480px-Sizergh_Castle.jpg",desc:"Medieval castle with beautiful garden and estate."},
+  {id:"nt94",name:"Wordsworth House",loc:"Cockermouth, Cumbria",type:"National Trust",cat:"Historic House",lat:54.66,lng:-3.36,e:"🏠",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/wordsworth-house",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Wordsworth_House.jpg/480px-Wordsworth_House.jpg",desc:"Birthplace of poet William Wordsworth."},
+  {id:"nt95",name:"Hill Top",loc:"Near Sawrey, Cumbria",type:"National Trust",cat:"Historic House",lat:54.37,lng:-2.96,e:"🐰",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/hill-top",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Hill_Top_-_geograph.org.uk_-_1457293.jpg/480px-Hill_Top_-_geograph.org.uk_-_1457293.jpg",desc:"Beatrix Potter's beloved farmhouse in the Lake District."},
+  {id:"nt96",name:"Tarn Hows",loc:"Coniston, Cumbria",type:"National Trust",cat:"Natural Wonder",lat:54.38,lng:-3.00,e:"💧",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/tarn-hows-and-coniston",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Tarn_Hows.jpg/480px-Tarn_Hows.jpg",desc:"One of the most visited places in the Lake District."},
+  {id:"nt97",name:"Wray Castle",loc:"Ambleside, Cumbria",type:"National Trust",cat:"Castle",lat:54.41,lng:-2.96,e:"🏯",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/wray-castle",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Wray_Castle.jpg/480px-Wray_Castle.jpg",desc:"Gothic Revival castle on the western shore of Windermere."},
+  {id:"nt98",name:"Speke Hall",loc:"Liverpool, Merseyside",type:"National Trust",cat:"Historic House",lat:53.34,lng:-2.86,e:"🏠",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/speke-hall",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Speke_Hall_front.jpg/480px-Speke_Hall_front.jpg",desc:"Rare surviving example of a large half-timbered house."},
+  {id:"nt99",name:"Quarry Bank Mill",loc:"Wilmslow, Cheshire",type:"National Trust",cat:"Museum",lat:53.35,lng:-2.23,e:"🏭",price:"£16",free:false,url:"https://www.nationaltrust.org.uk/quarry-bank",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Quarry_Bank_Mill_-_geograph.org.uk_-_1453497.jpg/480px-Quarry_Bank_Mill_-_geograph.org.uk_-_1453497.jpg",desc:"Finest surviving example of an early cotton mill."},
+  {id:"nt100",name:"Dunham Massey",loc:"Altrincham, Cheshire",type:"National Trust",cat:"Historic House",lat:53.38,lng:-2.37,e:"🏠",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/dunham-massey",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Dunham_Massey_Hall.jpg/480px-Dunham_Massey_Hall.jpg",desc:"Early 18th-century house with famous winter garden."},
+  {id:"nt101",name:"Hardcastle Crags",loc:"Hebden Bridge, West Yorkshire",type:"National Trust",cat:"Natural Wonder",lat:53.73,lng:-2.02,e:"🌲",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/hardcastle-crags",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Hardcastle_Crags_-_geograph.org.uk_-_1451244.jpg/480px-Hardcastle_Crags_-_geograph.org.uk_-_1451244.jpg",desc:"Rocky wooded valley in the South Pennines."},
+  {id:"nt102",name:"East Riddlesden Hall",loc:"Keighley, West Yorkshire",type:"National Trust",cat:"Historic House",lat:53.88,lng:-1.91,e:"🏠",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/east-riddlesden-hall",img:"",desc:"17th-century merchant's house with Great Barn."},
+  {id:"nt103",name:"Nostell Priory",loc:"Wakefield, West Yorkshire",type:"National Trust",cat:"Historic House",lat:53.68,lng:-1.40,e:"🏛",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/nostell",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Nostell_Priory.jpg/480px-Nostell_Priory.jpg",desc:"Palladian mansion with Chippendale furniture collection."},
+  {id:"nt104",name:"Clumber Park",loc:"Worksop, Nottinghamshire",type:"National Trust",cat:"Garden",lat:53.25,lng:-1.02,e:"🌳",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/clumber-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Clumber_Park.jpg/480px-Clumber_Park.jpg",desc:"Vast estate with serpentine lake and Victorian chapel."},
+  {id:"nt105",name:"Belton House",loc:"Grantham, Lincolnshire",type:"National Trust",cat:"Historic House",lat:52.95,lng:-0.59,e:"🏛",price:"£14",free:false,url:"https://www.nationaltrust.org.uk/belton-house",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Belton_House.jpg/480px-Belton_House.jpg",desc:"Quintessential English country house set in parkland."},
+  {id:"nt106",name:"Gunby Hall",loc:"Burgh le Marsh, Lincolnshire",type:"National Trust",cat:"Historic House",lat:53.18,lng:0.25,e:"🏠",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/gunby-estate-hall-and-gardens",img:"",desc:"William and Mary mansion with walled gardens."},
+  {id:"nt107",name:"Charlecote Park",loc:"Wellesbourne, Warwickshire",type:"National Trust",cat:"Historic House",lat:52.19,lng:-1.58,e:"🦌",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/charlecote-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/Charlecote_Park_-_geograph.org.uk_-_1451374.jpg/480px-Charlecote_Park_-_geograph.org.uk_-_1451374.jpg",desc:"Elizabethan house in deer park, Shakespeare connections."},
+  {id:"nt108",name:"Hanbury Hall",loc:"Droitwich, Worcestershire",type:"National Trust",cat:"Historic House",lat:52.28,lng:-2.11,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/hanbury-hall",img:"",desc:"Early 18th-century house with painted ceilings."},
+  {id:"nt109",name:"Croome",loc:"Severn Stoke, Worcestershire",type:"National Trust",cat:"Historic House",lat:52.10,lng:-2.22,e:"🏛",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/croome",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Croome_Court_-_geograph.org.uk_-_1451374.jpg/480px-Croome_Court_-_geograph.org.uk_-_1451374.jpg",desc:"Capability Brown's first complete landscape garden."},
+  {id:"nt110",name:"Mottisfont",loc:"Romsey, Hampshire",type:"National Trust",cat:"Garden",lat:51.07,lng:-1.54,e:"🌹",price:"£13",free:false,url:"https://www.nationaltrust.org.uk/mottisfont",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Mottisfont_Abbey_-_geograph.org.uk_-_1451372.jpg/480px-Mottisfont_Abbey_-_geograph.org.uk_-_1451372.jpg",desc:"Famous for the national collection of old-fashioned roses."},
+  {id:"nt111",name:"Hinton Ampner",loc:"Alresford, Hampshire",type:"National Trust",cat:"Garden",lat:51.05,lng:-1.14,e:"🌿",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/hinton-ampner",img:"",desc:"English manor house with stunning gardens."},
+  {id:"nt112",name:"The Needles",loc:"Isle of Wight",type:"National Trust",cat:"Natural Wonder",lat:50.66,lng:-1.59,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/the-needles-headland-and-tennyson-down",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Needles-01.jpg/480px-Needles-01.jpg",desc:"Iconic chalk stacks at the western tip of the Isle of Wight."},
+  {id:"nt113",name:"Sandham Memorial Chapel",loc:"Burghclere, Hampshire",type:"National Trust",cat:"Historic Site",lat:51.37,lng:-1.32,e:"⛪",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/sandham-memorial-chapel",img:"",desc:"Chapel with remarkable murals by Stanley Spencer."},
+  {id:"nt114",name:"Basildon Park",loc:"Reading, Berkshire",type:"National Trust",cat:"Historic House",lat:51.51,lng:-1.19,e:"🏛",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/basildon-park",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Basildon_Park_House.jpg/480px-Basildon_Park_House.jpg",desc:"18th-century Palladian mansion, featured in Pride and Prejudice."},
+  {id:"nt115",name:"Greys Court",loc:"Henley-on-Thames, Oxfordshire",type:"National Trust",cat:"Historic House",lat:51.54,lng:-1.02,e:"🏠",price:"£9",free:false,url:"https://www.nationaltrust.org.uk/greys-court",img:"",desc:"Romantic house and garden in the Chilterns."},
+  {id:"nt116",name:"Ashdown House",loc:"Lambourn, Oxfordshire",type:"National Trust",cat:"Historic House",lat:51.54,lng:-1.53,e:"🏠",price:"£7",free:false,url:"https://www.nationaltrust.org.uk/ashdown-house",img:"",desc:"Dutch-style 17th-century house dedicated to Elizabeth of Bohemia."},
+  {id:"nt117",name:"Croft Castle",loc:"Leominster, Herefordshire",type:"National Trust",cat:"Castle",lat:52.29,lng:-2.83,e:"🏯",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/croft-castle-and-parkland",img:"",desc:"Medieval castle in beautiful parkland."},
+  {id:"nt118",name:"Berrington Hall",loc:"Leominster, Herefordshire",type:"National Trust",cat:"Historic House",lat:52.27,lng:-2.81,e:"🏠",price:"£11",free:false,url:"https://www.nationaltrust.org.uk/berrington-hall",img:"",desc:"Late 18th-century house with Capability Brown landscape."},
+  {id:"nt119",name:"Calstock Viaduct & Cotehele Quay",loc:"Calstock, Cornwall",type:"National Trust",cat:"Historic Site",lat:50.50,lng:-4.21,e:"🌉",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/cotehele",img:"",desc:"Edwardian railway viaduct and historic quay."},
+  {id:"nt120",name:"Formby",loc:"Formby, Merseyside",type:"National Trust",cat:"Natural Wonder",lat:53.56,lng:-3.09,e:"🐿",price:"£5",free:false,url:"https://www.nationaltrust.org.uk/formby",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Formby_Point_-_geograph.org.uk_-_1494832.jpg/480px-Formby_Point_-_geograph.org.uk_-_1494832.jpg",desc:"Ancient sand dunes and beach, home to red squirrels."},
+  {id:"nt121",name:"Allan Bank",loc:"Grasmere, Cumbria",type:"National Trust",cat:"Historic House",lat:54.46,lng:-3.02,e:"🏠",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/allan-bank-and-grasmere",img:"",desc:"Wordsworth's home above Grasmere lake."},
+  {id:"nt122",name:"Holnicote Estate",loc:"Selworthy, Somerset",type:"National Trust",cat:"Natural Wonder",lat:51.21,lng:-3.60,e:"🌿",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/holnicote-estate",img:"",desc:"Beautiful Estate on Exmoor with thatched villages."},
+  {id:"nt123",name:"Brownsea Island",loc:"Poole Harbour, Dorset",type:"National Trust",cat:"Natural Wonder",lat:50.69,lng:-1.97,e:"🦚",price:"£10",free:false,url:"https://www.nationaltrust.org.uk/brownsea-island",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Brownsea_Castle_from_the_sea.jpg/480px-Brownsea_Castle_from_the_sea.jpg",desc:"Island in Poole Harbour with rare red squirrels and peacocks."},
+  {id:"nt124",name:"Lulworth Cove",loc:"Wareham, Dorset",type:"National Trust",cat:"Natural Wonder",lat:50.62,lng:-2.25,e:"🏖",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/lulworth",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Lulworth_cove_from_above.jpg/480px-Lulworth_cove_from_above.jpg",desc:"Near-circular cove on the Jurassic Coast."},
+  {id:"nt125",name:"Durdle Door",loc:"Wareham, Dorset",type:"National Trust",cat:"Natural Wonder",lat:50.62,lng:-2.28,e:"🌊",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/lulworth",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Durdle_Door_Panorama.jpg/480px-Durdle_Door_Panorama.jpg",desc:"Iconic natural limestone arch on the Jurassic Coast."},
+  {id:"nt126",name:"Golden Cap",loc:"Bridport, Dorset",type:"National Trust",cat:"Natural Wonder",lat:50.72,lng:-2.88,e:"⛰",price:"Free",free:true,url:"https://www.nationaltrust.org.uk/golden-cap",img:"",desc:"Highest point on the South Coast with stunning views."},
+  {id:"nt127",name:"Farne Islands",loc:"Seahouses, Northumberland",type:"National Trust",cat:"Natural Wonder",lat:55.62,lng:-1.66,e:"🐧",price:"£12",free:false,url:"https://www.nationaltrust.org.uk/farne-islands",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Farne_Islands_-_geograph.org.uk_-_1405975.jpg/480px-Farne_Islands_-_geograph.org.uk_-_1405975.jpg",desc:"Seabird sanctuary with puffins, grey seals, and terns."},
+
+  // ── AIRPORTS ──
+  {id:"ap01",name:"Manchester Airport",loc:"Manchester",type:"Airport",cat:"Airport",lat:53.35,lng:-2.28,e:"✈️",price:"Free",free:true,url:"https://www.manchesterairport.co.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Manchester_Airport_terminal_2.jpg/480px-Manchester_Airport_terminal_2.jpg",desc:"UK's third busiest airport."},
+  {id:"ap02",name:"London Heathrow",loc:"London",type:"Airport",cat:"Airport",lat:51.48,lng:-0.46,e:"✈️",price:"Free",free:true,url:"https://www.heathrow.com",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Heathrow_T5_from_air_Feb_2020.jpg/480px-Heathrow_T5_from_air_Feb_2020.jpg",desc:"Europe's busiest airport."},
+  {id:"ap03",name:"London Gatwick",loc:"Crawley, West Sussex",type:"Airport",cat:"Airport",lat:51.15,lng:-0.18,e:"✈️",price:"Free",free:true,url:"https://www.gatwickairport.com",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Gatwick_Airport_South_Terminal_P1060338.jpg/480px-Gatwick_Airport_South_Terminal_P1060338.jpg",desc:"London's second major airport."},
+  {id:"ap04",name:"Edinburgh Airport",loc:"Edinburgh",type:"Airport",cat:"Airport",lat:55.95,lng:-3.37,e:"✈️",price:"Free",free:true,url:"https://www.edinburghairport.com",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Edinburgh_Airport_Terminal.jpg/480px-Edinburgh_Airport_Terminal.jpg",desc:"Scotland's busiest airport."},
+  {id:"ap05",name:"Birmingham Airport",loc:"Solihull",type:"Airport",cat:"Airport",lat:52.45,lng:-1.75,e:"✈️",price:"Free",free:true,url:"https://www.birminghamairport.co.uk",img:"",desc:"Midlands hub airport."},
+  {id:"ap06",name:"Glasgow Airport",loc:"Paisley",type:"Airport",cat:"Airport",lat:55.87,lng:-4.43,e:"✈️",price:"Free",free:true,url:"https://www.glasgowairport.com",img:"",desc:"International airport serving Glasgow."},
+  {id:"ap07",name:"Liverpool John Lennon",loc:"Liverpool",type:"Airport",cat:"Airport",lat:53.33,lng:-2.85,e:"✈️",price:"Free",free:true,url:"https://www.liverpoolairport.com",img:"",desc:"Named after the famous Beatle."},
+  {id:"ap08",name:"Bristol Airport",loc:"North Somerset",type:"Airport",cat:"Airport",lat:51.38,lng:-2.72,e:"✈️",price:"Free",free:true,url:"https://www.bristolairport.co.uk",img:"",desc:"Gateway for the South West."},
+  // ── RAF ──
+  {id:"raf01",name:"RAF Museum Cosford",loc:"Cosford, Shropshire",type:"RAF Base",cat:"Museum",lat:52.64,lng:-2.31,e:"✈",price:"Free",free:true,url:"https://www.rafmuseum.org.uk/cosford",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/RAF_Cosford_Airshow_2014_%2814226285152%29.jpg/480px-RAF_Cosford_Airshow_2014_%2814226285152%29.jpg",desc:"Free aviation museum with 70+ aircraft."},
+  {id:"raf02",name:"IWM Duxford",loc:"Cambridge",type:"RAF Base",cat:"Museum",lat:52.09,lng:0.13,e:"✈",price:"£24",free:false,url:"https://www.iwm.org.uk/visits/iwm-duxford",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/RAF_Duxford_air_show.jpg/480px-RAF_Duxford_air_show.jpg",desc:"Europe's premier aviation museum."},
+  {id:"raf03",name:"RAF Museum London",loc:"Hendon, London",type:"RAF Base",cat:"Museum",lat:51.60,lng:-0.23,e:"✈",price:"Free",free:true,url:"https://www.rafmuseum.org.uk/london",img:"",desc:"Free museum with 100+ aircraft."},
+  {id:"raf04",name:"RIAT - RAF Fairford",loc:"Fairford, Gloucestershire",type:"RAF Base",cat:"Airshow",lat:51.68,lng:-1.79,e:"✈",price:"£35",free:false,url:"https://www.airtattoo.com",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Royal_International_Air_Tattoo_2014.jpg/480px-Royal_International_Air_Tattoo_2014.jpg",desc:"World's largest military airshow."},
+  {id:"raf05",name:"RAF Waddington Airshow",loc:"Lincoln",type:"RAF Base",cat:"Airshow",lat:53.17,lng:-0.52,e:"✈",price:"£20",free:false,url:"https://www.waddingtonairshow.co.uk",img:"",desc:"Annual RAF open day airshow."},
+  // ── NATIONAL PARKS ──
+  {id:"pk01",name:"Peak District",loc:"Derbyshire",type:"Park",cat:"National Park",lat:53.37,lng:-1.83,e:"⛰",price:"Free",free:true,url:"https://www.peakdistrict.gov.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/CurbarEdge.jpg/480px-CurbarEdge.jpg",desc:"England's first national park."},
+  {id:"pk02",name:"Lake District",loc:"Cumbria",type:"Park",cat:"National Park",lat:54.46,lng:-3.09,e:"⛰",price:"Free",free:true,url:"https://www.lakedistrict.gov.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Grasmere_from_Loughrigg.jpg/480px-Grasmere_from_Loughrigg.jpg",desc:"UNESCO World Heritage national park."},
+  {id:"pk03",name:"Snowdonia",loc:"Gwynedd, Wales",type:"Park",cat:"National Park",lat:53.07,lng:-3.99,e:"⛰",price:"Free",free:true,url:"https://www.snowdonia.gov.wales",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Snowdon_from_Llyn_Llydaw.jpg/480px-Snowdon_from_Llyn_Llydaw.jpg",desc:"Highest peak in Wales."},
+  {id:"pk04",name:"Yorkshire Dales",loc:"North Yorkshire",type:"Park",cat:"National Park",lat:54.23,lng:-2.15,e:"🌿",price:"Free",free:true,url:"https://www.yorkshiredales.org.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Malham_Cove.jpg/480px-Malham_Cove.jpg",desc:"Limestone dales and waterfalls."},
+  {id:"pk05",name:"New Forest",loc:"Hampshire",type:"Park",cat:"National Park",lat:50.87,lng:-1.60,e:"🌲",price:"Free",free:true,url:"https://www.thenewforest.co.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/New_Forest_ponies_at_Beaulieu_Road_Station_-_geograph.org.uk_-_1284239.jpg/480px-New_Forest_ponies_at_Beaulieu_Road_Station_-_geograph.org.uk_-_1284239.jpg",desc:"Ancient royal forest with wild ponies."},
+  {id:"pk06",name:"Dartmoor",loc:"Devon",type:"Park",cat:"National Park",lat:50.58,lng:-3.92,e:"🦌",price:"Free",free:true,url:"https://www.dartmoor.gov.uk",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Haytor_from_heather_moorland_3.jpg/480px-Haytor_from_heather_moorland_3.jpg",desc:"Wild moorland and granite tors."},
+  {id:"pk07",name:"Exmoor",loc:"Somerset & Devon",type:"Park",cat:"National Park",lat:51.13,lng:-3.65,e:"🦌",price:"Free",free:true,url:"https://www.exmoor-nationalpark.gov.uk",img:"",desc:"Moorland, wooded valleys and dramatic coast."},
+  {id:"pk08",name:"North York Moors",loc:"North Yorkshire",type:"Park",cat:"National Park",lat:54.37,lng:-0.90,e:"🌿",price:"Free",free:true,url:"https://www.northyorkmoors.org.uk",img:"",desc:"Heather moorland, steam railways and coast."},
+  {id:"pk09",name:"Northumberland National Park",loc:"Northumberland",type:"Park",cat:"National Park",lat:55.30,lng:-2.23,e:"⛰",price:"Free",free:true,url:"https://www.northumberlandnationalpark.org.uk",img:"",desc:"England's least populated park and dark skies."},
+  {id:"pk10",name:"Brecon Beacons (Bannau Brycheiniog)",loc:"Powys, Wales",type:"Park",cat:"National Park",lat:51.88,lng:-3.44,e:"⛰",price:"Free",free:true,url:"https://www.beacons-npa.gov.uk",img:"",desc:"Sweeping mountains, waterfalls and reservoirs."},
+  {id:"pk11",name:"Pembrokeshire Coast",loc:"Pembrokeshire, Wales",type:"Park",cat:"National Park",lat:51.75,lng:-5.07,e:"🌊",price:"Free",free:true,url:"https://www.pembrokeshirecoast.wales",img:"",desc:"Britain's only coastal national park."},
+  {id:"pk12",name:"Cairngorms",loc:"Highlands, Scotland",type:"Park",cat:"National Park",lat:57.08,lng:-3.67,e:"⛰",price:"Free",free:true,url:"https://cairngorms.co.uk",img:"",desc:"The UK's largest national park."},
+  {id:"pk13",name:"Loch Lomond & The Trossachs",loc:"Stirling, Scotland",type:"Park",cat:"National Park",lat:56.24,lng:-4.60,e:"🌊",price:"Free",free:true,url:"https://www.lochlomond-trossachs.org",img:"",desc:"Lochs, forests and Highland scenery."},
+  {id:"pk14",name:"The Broads",loc:"Norfolk & Suffolk",type:"Park",cat:"National Park",lat:52.62,lng:1.55,e:"🚤",price:"Free",free:true,url:"https://www.visitthebroads.co.uk",img:"",desc:"Britain's largest protected wetland and waterways."},
+  {id:"pk15",name:"South Downs",loc:"Sussex & Hampshire",type:"Park",cat:"National Park",lat:50.92,lng:-0.60,e:"🌿",price:"Free",free:true,url:"https://www.southdowns.gov.uk",img:"",desc:"Rolling chalk hills and white cliffs."},
+
+  // ── MORE AIRPORTS ──
+  {id:"ap09",name:"London Stansted",loc:"Essex",type:"Airport",cat:"Airport",lat:51.885,lng:0.235,e:"✈️",price:"Free",free:true,url:"https://www.stanstedairport.com",img:"",desc:"Major low-cost carrier hub north of London."},
+  {id:"ap10",name:"London Luton",loc:"Bedfordshire",type:"Airport",cat:"Airport",lat:51.874,lng:-0.368,e:"✈️",price:"Free",free:true,url:"https://www.london-luton.co.uk",img:"",desc:"Busy airport serving north London."},
+  {id:"ap11",name:"London City Airport",loc:"London",type:"Airport",cat:"Airport",lat:51.505,lng:0.055,e:"✈️",price:"Free",free:true,url:"https://www.londoncityairport.com",img:"",desc:"Airport in the heart of Docklands."},
+  {id:"ap12",name:"Newcastle Airport",loc:"Newcastle upon Tyne",type:"Airport",cat:"Airport",lat:55.037,lng:-1.691,e:"✈️",price:"Free",free:true,url:"https://www.newcastleairport.com",img:"",desc:"Main airport for North East England."},
+  {id:"ap13",name:"Leeds Bradford Airport",loc:"West Yorkshire",type:"Airport",cat:"Airport",lat:53.866,lng:-1.660,e:"✈️",price:"Free",free:true,url:"https://www.leedsbradfordairport.co.uk",img:"",desc:"Yorkshire's higher-altitude airport."},
+  {id:"ap14",name:"East Midlands Airport",loc:"Castle Donington, Leicestershire",type:"Airport",cat:"Airport",lat:52.831,lng:-1.328,e:"✈️",price:"Free",free:true,url:"https://www.eastmidlandsairport.com",img:"",desc:"Major UK cargo and passenger airport."},
+  {id:"ap15",name:"Belfast International",loc:"Aldergrove, Co. Antrim",type:"Airport",cat:"Airport",lat:54.657,lng:-6.216,e:"✈️",price:"Free",free:true,url:"https://www.belfastairport.com",img:"",desc:"Northern Ireland's busiest airport."},
+  {id:"ap16",name:"George Best Belfast City",loc:"Belfast",type:"Airport",cat:"Airport",lat:54.618,lng:-5.872,e:"✈️",price:"Free",free:true,url:"https://www.belfastcityairport.com",img:"",desc:"City-centre airport named after the footballer."},
+  {id:"ap17",name:"Aberdeen Airport",loc:"Aberdeen",type:"Airport",cat:"Airport",lat:57.202,lng:-2.198,e:"✈️",price:"Free",free:true,url:"https://www.aberdeenairport.com",img:"",desc:"Gateway to north-east Scotland and the North Sea."},
+  {id:"ap18",name:"Southampton Airport",loc:"Southampton, Hampshire",type:"Airport",cat:"Airport",lat:50.950,lng:-1.357,e:"✈️",price:"Free",free:true,url:"https://www.southamptonairport.com",img:"",desc:"Regional airport on the south coast."},
+  {id:"ap19",name:"Cardiff Airport",loc:"Vale of Glamorgan, Wales",type:"Airport",cat:"Airport",lat:51.397,lng:-3.343,e:"✈️",price:"Free",free:true,url:"https://www.cardiff-airport.com",img:"",desc:"Wales' main international airport."},
+  {id:"ap20",name:"Bournemouth Airport",loc:"Dorset",type:"Airport",cat:"Airport",lat:50.780,lng:-1.842,e:"✈️",price:"Free",free:true,url:"https://www.bournemouthairport.com",img:"",desc:"Airport serving the Dorset coast."},
+  {id:"ap21",name:"Exeter Airport",loc:"Devon",type:"Airport",cat:"Airport",lat:50.734,lng:-3.414,e:"✈️",price:"Free",free:true,url:"https://www.exeter-airport.co.uk",img:"",desc:"Regional airport for the South West."},
+  {id:"ap22",name:"Inverness Airport",loc:"Inverness, Highlands",type:"Airport",cat:"Airport",lat:57.542,lng:-4.048,e:"✈️",price:"Free",free:true,url:"https://www.invernessairport.co.uk",img:"",desc:"Gateway to the Scottish Highlands."},
+
+  // ── MORE RAF BASES ──
+  {id:"raf06",name:"RAF Coningsby",loc:"Lincolnshire",type:"RAF Base",cat:"Airport",lat:53.093,lng:-0.166,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-coningsby",img:"",desc:"Typhoon quick-reaction base and home of the BBMF."},
+  {id:"raf07",name:"RAF Marham",loc:"Norfolk",type:"RAF Base",cat:"Airport",lat:52.648,lng:0.550,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-marham",img:"",desc:"Home of the RAF's F-35B Lightning force."},
+  {id:"raf08",name:"RAF Lossiemouth",loc:"Moray, Scotland",type:"RAF Base",cat:"Airport",lat:57.705,lng:-3.339,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-lossiemouth",img:"",desc:"Typhoon and Poseidon maritime patrol base."},
+  {id:"raf09",name:"RAF Brize Norton",loc:"Oxfordshire",type:"RAF Base",cat:"Airport",lat:51.750,lng:-1.583,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-brize-norton",img:"",desc:"The RAF's largest station and air transport hub."},
+  {id:"raf10",name:"RAF Cranwell",loc:"Lincolnshire",type:"RAF Base",cat:"Airport",lat:53.030,lng:-0.483,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-college-cranwell",img:"",desc:"Home of the RAF College, training its officers."},
+  {id:"raf11",name:"RAF Valley",loc:"Anglesey, Wales",type:"RAF Base",cat:"Airport",lat:53.248,lng:-4.535,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-valley",img:"",desc:"Fast-jet pilot training on the Hawk."},
+  {id:"raf12",name:"RAF Benson",loc:"Oxfordshire",type:"RAF Base",cat:"Airport",lat:51.616,lng:-1.096,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-benson",img:"",desc:"Support helicopter station flying the Puma."},
+  {id:"raf13",name:"RAF Leeming",loc:"North Yorkshire",type:"RAF Base",cat:"Airport",lat:54.292,lng:-1.535,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-leeming",img:"",desc:"Northern England air defence and support base."},
+  {id:"raf14",name:"RAF Northolt",loc:"London",type:"RAF Base",cat:"Airport",lat:51.553,lng:-0.418,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-northolt",img:"",desc:"London's RAF station, in continuous use since 1915."},
+  {id:"raf15",name:"RAF Odiham",loc:"Hampshire",type:"RAF Base",cat:"Airport",lat:51.234,lng:-0.943,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-odiham",img:"",desc:"Home of the RAF's Chinook heavy-lift helicopters."},
+  {id:"raf16",name:"RAF Shawbury",loc:"Shropshire",type:"RAF Base",cat:"Airport",lat:52.798,lng:-2.668,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-shawbury",img:"",desc:"Tri-service defence helicopter flying school."},
+  {id:"raf17",name:"RAF Wittering",loc:"Cambridgeshire",type:"RAF Base",cat:"Airport",lat:52.613,lng:-0.476,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-wittering",img:"",desc:"Station supporting RAF force protection and logistics."},
+  {id:"raf18",name:"RAF Honington",loc:"Suffolk",type:"RAF Base",cat:"Airport",lat:52.343,lng:0.773,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-honington",img:"",desc:"Home of the RAF Regiment."},
+  {id:"raf19",name:"RAF Scampton",loc:"Lincolnshire",type:"RAF Base",cat:"Airport",lat:53.307,lng:-0.551,e:"✈",price:"Free",free:true,url:"https://en.wikipedia.org/wiki/RAF_Scampton",img:"",desc:"Historic Dambusters base and former Red Arrows home."},
+  {id:"raf20",name:"RAF Halton",loc:"Buckinghamshire",type:"RAF Base",cat:"Airport",lat:51.790,lng:-0.740,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-halton",img:"",desc:"Long-standing RAF recruit training station."},
+
+  // ── THEME PARKS ──
+  {id:"tp01",name:"Alton Towers",loc:"Staffordshire",type:"Theme Park",cat:"Theme Park",lat:52.987,lng:-1.891,e:"🎢",price:"£34",free:false,url:"https://www.altontowers.com",img:"",desc:"The UK's biggest theme park and resort."},
+  {id:"tp02",name:"Thorpe Park",loc:"Chertsey, Surrey",type:"Theme Park",cat:"Theme Park",lat:51.405,lng:-0.510,e:"🎢",price:"£34",free:false,url:"https://www.thorpepark.com",img:"",desc:"Thrill-focused resort near London."},
+  {id:"tp03",name:"Legoland Windsor",loc:"Windsor, Berkshire",type:"Theme Park",cat:"Theme Park",lat:51.465,lng:-0.642,e:"🧱",price:"£34",free:false,url:"https://www.legoland.co.uk",img:"",desc:"LEGO-themed park for families."},
+  {id:"tp04",name:"Chessington World of Adventures",loc:"Chessington, Surrey",type:"Theme Park",cat:"Theme Park",lat:51.348,lng:-0.315,e:"🎢",price:"£34",free:false,url:"https://www.chessington.com",img:"",desc:"Theme park, zoo and aquarium in one."},
+  {id:"tp05",name:"Blackpool Pleasure Beach",loc:"Blackpool, Lancashire",type:"Theme Park",cat:"Theme Park",lat:53.791,lng:-3.055,e:"🎢",price:"£30",free:false,url:"https://www.blackpoolpleasurebeach.com",img:"",desc:"Historic seaside park home to The Big One."},
+  {id:"tp06",name:"Drayton Manor",loc:"Tamworth, Staffordshire",type:"Theme Park",cat:"Theme Park",lat:52.607,lng:-1.717,e:"🎢",price:"£30",free:false,url:"https://www.draytonmanor.co.uk",img:"",desc:"Theme park with Thomas Land and a zoo."},
+  {id:"tp07",name:"Paultons Park – Peppa Pig World",loc:"Romsey, Hampshire",type:"Theme Park",cat:"Theme Park",lat:50.952,lng:-1.556,e:"🎠",price:"£40",free:false,url:"https://paultonspark.co.uk",img:"",desc:"Family park and home of Peppa Pig World."},
+  {id:"tp08",name:"Flamingo Land",loc:"Malton, North Yorkshire",type:"Theme Park",cat:"Theme Park",lat:54.202,lng:-0.815,e:"🎢",price:"£36",free:false,url:"https://www.flamingoland.co.uk",img:"",desc:"Combined theme park, zoo and resort."},
+  {id:"tp09",name:"Gulliver's World",loc:"Warrington, Cheshire",type:"Theme Park",cat:"Theme Park",lat:53.421,lng:-2.626,e:"🎠",price:"£23",free:false,url:"https://www.gulliversfun.co.uk",img:"",desc:"Family theme park aimed at younger children."},
+  {id:"tp10",name:"Fantasy Island",loc:"Ingoldmells, Lincolnshire",type:"Theme Park",cat:"Theme Park",lat:53.194,lng:0.339,e:"🎢",price:"Free",free:true,url:"https://www.fantasyisland.co.uk",img:"",desc:"Seaside park with free entry and a large market."},
+  {id:"tp11",name:"Adventure Island",loc:"Southend-on-Sea, Essex",type:"Theme Park",cat:"Theme Park",lat:51.532,lng:0.716,e:"🎢",price:"Free",free:true,url:"https://www.adventureisland.co.uk",img:"",desc:"Free-entry seafront park with pay-per-ride."},
+  {id:"tp12",name:"Lightwater Valley",loc:"Ripon, North Yorkshire",type:"Theme Park",cat:"Theme Park",lat:54.180,lng:-1.564,e:"🎠",price:"£20",free:false,url:"https://www.lightwatervalley.co.uk",img:"",desc:"Family adventure park in Yorkshire."},
+  {id:"tp13",name:"Pleasurewood Hills",loc:"Lowestoft, Suffolk",type:"Theme Park",cat:"Theme Park",lat:52.514,lng:1.735,e:"🎢",price:"£25",free:false,url:"https://www.pleasurewoodhills.com",img:"",desc:"East Anglia's largest theme park."},
+  {id:"tp14",name:"Oakwood Theme Park",loc:"Narberth, Pembrokeshire",type:"Theme Park",cat:"Theme Park",lat:51.782,lng:-4.827,e:"🎢",price:"£25",free:false,url:"https://www.oakwoodthemepark.co.uk",img:"",desc:"Wales' largest theme park."},
+  {id:"tp15",name:"M&D's Scotland's Theme Park",loc:"Motherwell",type:"Theme Park",cat:"Theme Park",lat:55.807,lng:-4.055,e:"🎢",price:"£20",free:false,url:"https://www.scotlandsthemepark.com",img:"",desc:"Scotland's national theme park."},
+  {id:"tp16",name:"Crealy Theme Park & Resort",loc:"Exeter, Devon",type:"Theme Park",cat:"Theme Park",lat:50.686,lng:-3.417,e:"🎠",price:"£20",free:false,url:"https://www.crealy.co.uk",img:"",desc:"Family theme park in the South West."},
+  {id:"tp17",name:"Camel Creek Adventure Park",loc:"Wadebridge, Cornwall",type:"Theme Park",cat:"Theme Park",lat:50.517,lng:-4.878,e:"🎠",price:"£18",free:false,url:"https://www.camelcreek.co.uk",img:"",desc:"Cornwall's family adventure park."},
+  {id:"tp18",name:"Barry Island Pleasure Park",loc:"Barry, Wales",type:"Theme Park",cat:"Theme Park",lat:51.393,lng:-3.270,e:"🎠",price:"Free",free:true,url:"https://www.barryislandpleasurepark.com",img:"",desc:"Traditional seaside funfair in South Wales."}
+];
+var USERS=ld("u")||[{id:"admin",username:"admin",password:"admin123",name:"Admin User",role:"admin"},{id:"u1",username:"sarah",password:"sarah123",name:"Sarah Johnson",role:"user"}];
+var TRIPS=ld("t")||[
+  {id:"t1",name:"Chatsworth House",location:"Bakewell, Derbyshire",date:"2025-08-15",time:"10:00",price:25,status:"booked",cat:"Historic House",notes:"Book in advance. Parking £5.",ticketUrl:"https://www.chatsworth.org",website:"https://www.chatsworth.org",lat:53.23,lng:-1.61,e:"🏰",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Chatsworth_House_in_2014.jpg/480px-Chatsworth_House_in_2014.jpg"},
+  {id:"t2",name:"Giant's Causeway",location:"Northern Ireland",date:"2025-09-20",time:"09:00",price:13,status:"planned",cat:"Natural Wonder",notes:"Wear walking shoes!",ticketUrl:"https://www.nationaltrust.org.uk",website:"https://www.nationaltrust.org.uk",lat:55.24,lng:-6.51,e:"🪨",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Giantscauseway.jpg/480px-Giantscauseway.jpg"},
+  {id:"t3",name:"Bodiam Castle",location:"East Sussex",date:"2025-06-05",time:"11:00",price:11,status:"completed",cat:"Castle",notes:"Great for kids.",ticketUrl:"https://www.nationaltrust.org.uk",website:"https://www.nationaltrust.org.uk",lat:51.00,lng:0.55,e:"🏯",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Bodiam-castle-10My8-1197.jpg/480px-Bodiam-castle-10My8-1197.jpg"}
+];
+var CU=null,CP="dashboard",CT=null,LM=null,MM=[],MFT="all",MFS="",SF="",STF="all",ET="all",EF=false,ES="",CY,CM;
+var ESORT="name",ULOC=null,ULM=null,CPHOTOS={},PHOTO_TARGET=null;
+var d0=new Date();CY=d0.getFullYear();CM=d0.getMonth();
+
+function ld(k){try{return JSON.parse(localStorage.getItem("dop10_"+k)||"null");}catch(e){return null;}}
+function sv(k,v){try{localStorage.setItem("dop10_"+k,JSON.stringify(v));}catch(e){}}
+function syncServer(){fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({users:USERS,trips:TRIPS})}).catch(function(){});}
+async function loadServerData(){
+  try{
+    var r=await fetch("/api/data");
+    if(r.ok){
+      var d=await r.json();
+      if(d&&d.users&&d.users.length){USERS=d.users;}
+      if(d&&d.trips){TRIPS=d.trips;}
+      if(!d||!d.users||!d.users.length){syncServer();}
+    }
+  }catch(e){}
+}
+function fD(d){if(!d)return"";return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});}
+function fP(p){if(p===undefined||p===null||p==="")return"";if(p===0||p==="Free"||String(p)==="0")return"Free";return"£"+p;}
+function gE(c){return{Garden:"🌸",Castle:"🏯","Historic House":"🏰",Park:"🌳",Abbey:"⛪",Palace:"🏛","Natural Wonder":"🪨",Airport:"✈️",Museum:"✈",Airshow:"✈","National Park":"⛰","Theme Park":"🎢","Historic Site":"🧱"}[c]||"📍";}
+function tT(t){return{"National Trust":"ptag-nt",Airport:"ptag-ap","RAF Base":"ptag-raf",Park:"ptag-park","Theme Park":"ptag-tp"}[t]||"ptag-o";}
+function tC(t){return{"National Trust":"#16a34a",Airport:"#d97706","RAF Base":"#7c3aed",Park:"#0d9488","Theme Park":"#db2777"}[t]||"#64748b";}
+function tB(t){return{"National Trust":"bg-green",Airport:"bg-amber","RAF Base":"bg-purple",Park:"bg-teal","Theme Park":"bg-pink"}[t]||"bg-blue";}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function showToast(msg,tp){var el=document.getElementById("toast");el.textContent=msg;el.style.background=tp==="err"?"#dc2626":"#16a34a";el.style.display="block";setTimeout(function(){el.style.display="none";},3000);}
+
+// ── Location & photos ──
+function distKm(a,b,c,d){var R=6371,r=Math.PI/180,dLat=(c-a)*r,dLng=(d-b)*r,x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLng/2)*Math.sin(dLng/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function imgFor(p){var v=CPHOTOS[p.id];return v?("/api/place-photos/"+encodeURIComponent(p.id)+"?v="+v):(p.img||"");}
+function requestLoc(cb){
+  if(!navigator.geolocation){showToast("Location not supported on this device","err");if(cb)cb(false);return;}
+  showToast("Getting your location…");
+  navigator.geolocation.getCurrentPosition(function(pos){
+    ULOC={lat:pos.coords.latitude,lng:pos.coords.longitude};if(cb)cb(true);
+  },function(){showToast("Couldn't get your location — check permissions","err");if(cb)cb(false);},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+function loadCustomPhotos(){
+  fetch("/api/place-photos").then(function(r){return r.ok?r.json():null;}).then(function(d){
+    if(d&&d.ids){var ch=false;d.ids.forEach(function(id){if(!CPHOTOS[id]){CPHOTOS[id]=1;ch=true;}});
+      if(ch){if(CP==="explore")render("explore");else if(CP==="map"&&LM)addMarkers();}}
+  }).catch(function(){});
+}
+function addPhoto(id){PHOTO_TARGET=id;document.getElementById("photoInput").click();}
+function onPhotoPick(){
+  var inp=document.getElementById("photoInput"),f=inp.files&&inp.files[0],id=PHOTO_TARGET;inp.value="";PHOTO_TARGET=null;
+  if(!f||!id)return;
+  if(f.size>4*1024*1024){showToast("Image too large (max 4MB)","err");return;}
+  showToast("Uploading photo…");
+  fetch("/api/place-photos/"+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f})
+    .then(function(r){if(!r.ok)throw new Error("upload");return r.json();})
+    .then(function(){CPHOTOS[id]=Date.now();showToast("Photo added!");if(CP==="explore")render("explore");else if(CP==="map"&&LM)addMarkers();})
+    .catch(function(){showToast("Upload failed — try again","err");});
+}
+
+function swTab(i){document.querySelectorAll(".tab").forEach(function(el,j){el.classList.toggle("on",j===i);});document.getElementById("l0").style.display=i===0?"":"none";document.getElementById("l1").style.display=i===1?"":"none";}
+function doLogin(){var u=document.getElementById("lu").value.trim(),p=document.getElementById("lpass").value,user=USERS.find(function(x){return x.username===u&&x.password===p;}),e=document.getElementById("lerr");if(user){CU=user;sv("s",{id:user.id});e.style.display="none";startApp();}else{e.textContent="Incorrect username or password";e.style.display="block";}}
+function doLogout(){if(LM){LM.remove();LM=null;MM=[];ULM=null;}CU=null;sv("s",null);document.getElementById("app").style.display="none";document.getElementById("lp").style.display="flex";}
+function startApp(){document.getElementById("lp").style.display="none";document.getElementById("app").style.display="flex";document.getElementById("uav").textContent=(CU.name||"U")[0];document.getElementById("uname").textContent=CU.name;document.getElementById("urole").textContent=CU.role||"user";if(CU.role==="admin")document.getElementById("unav").style.display="";updBadge();loadCustomPhotos();go("dashboard");}
+function toggleSB(){document.getElementById("sb").classList.toggle("open");}
+function closeSB(){document.getElementById("sb").classList.remove("open");}
+
+function go(pg){
+  if(CP==="map"&&pg!=="map"&&LM){LM.remove();LM=null;MM=[];ULM=null;}
+  CP=pg;
+  document.querySelectorAll("[data-p]").forEach(function(el){el.classList.toggle("active",el.dataset.p===pg);el.classList.toggle("on",el.dataset.p===pg);});
+  var titles={dashboard:"Dashboard",trips:"My Trips",map:"Map View",explore:"Explore",calendar:"Calendar",users:"Users"};
+  document.getElementById("pgtitle").textContent=titles[pg]||pg;
+  closeSB();
+  var pw=document.getElementById("pw"),pc=document.getElementById("pc");
+  if(pg==="map"){
+    pw.className="pw nopad";
+    pc.style.cssText="max-width:none;margin:0;flex:1;display:flex;flex-direction:column;min-height:0;";
+    pc.innerHTML=mapHTML();
+    setTimeout(initMap,50);
+  } else {
+    pw.className="pw";
+    pc.style.cssText="";
+    render(pg);
+  }
+}
+function updBadge(){document.getElementById("tbadge").textContent=TRIPS.length;}
+function render(pg){
+  var c=document.getElementById("pc");
+  if(pg==="dashboard")c.innerHTML=rDash();
+  else if(pg==="trips")c.innerHTML=rTrips();
+  else if(pg==="explore")c.innerHTML=rExplore();
+  else if(pg==="calendar")c.innerHTML=rCal();
+  else if(pg==="users")c.innerHTML=rUsers();
+}
+
+function rDash(){
+  var today=new Date().toISOString().slice(0,10);
+  var up=TRIPS.filter(function(t){return t.status!=="completed"&&t.date>=today;}).sort(function(a,b){return a.date>b.date?1:-1;});
+  var spend=TRIPS.reduce(function(s,t){var p=parseFloat(t.price);return s+(isNaN(p)?0:p);},0);
+  var upRows=up.length===0
+    ? `<div class="empty"><div class="ei">📅</div><h3>No upcoming trips</h3></div>`
+    : up.slice(0,4).map(function(t){return `<div style="padding:10px 17px;border-bottom:1.5px solid #f1f5f9;display:flex;align-items:center;gap:10px"><div style="font-size:19px;width:28px;text-align:center">${t.e||gE(t.cat)}</div><div style="flex:1"><div style="font-size:12px;font-weight:700">${esc(t.name)}</div><div style="font-size:11px;color:#94a3b8;margin-top:1px">${fD(t.date)} · ${esc(t.location||"")}</div></div><span class="bdg ${t.status==="booked"?"bg-green":"bg-blue"}">${t.status}</span></div>`;}).join("");
+  return `<div class="ph"><div class="ph-title">👋 Hello, ${esc(CU.name.split(" ")[0])}!</div><div class="ph-sub">Here's your days out overview</div></div>
+<div class="stat-grid">
+  <div class="stat"><div class="stat-ic" style="background:#eff6ff">📍</div><div class="stat-lbl">Total Trips</div><div class="stat-val">${TRIPS.length}</div><div class="stat-sub">All planned</div></div>
+  <div class="stat"><div class="stat-ic" style="background:#f0fdf4">📅</div><div class="stat-lbl">Upcoming</div><div class="stat-val">${up.length}</div><div class="stat-sub">Ready to go</div></div>
+  <div class="stat"><div class="stat-ic" style="background:#fffbeb">✅</div><div class="stat-lbl">Completed</div><div class="stat-val">${TRIPS.filter(function(t){return t.status==="completed";}).length}</div><div class="stat-sub">Done</div></div>
+  <div class="stat"><div class="stat-ic" style="background:#faf5ff">💷</div><div class="stat-lbl">Total Spend</div><div class="stat-val">£${spend.toFixed(0)}</div><div class="stat-sub">All trips</div></div>
+</div>
+<div class="g2">
+  <div class="card"><div class="card-hd"><div class="card-title">📅 Upcoming Trips</div><button class="btn bs bsm" onclick="go('trips')">View all</button></div>${upRows}</div>
+  <div class="card"><div class="card-hd"><div class="card-title">⚡ Quick Actions</div></div><div class="card-body" style="display:flex;flex-direction:column;gap:7px">
+    <button class="btn bp bfl" onclick="openTM()">+ Add New Trip</button>
+    <button class="btn bs bfl" onclick="go('explore')">🧭 Explore UK Places</button>
+    <button class="btn bs bfl" onclick="go('map')">🗺️ Map View</button>
+    <button class="btn bs bfl" onclick="go('calendar')">📅 Calendar View</button>
+  </div></div>
+</div>`;
+}
+
+function rTrips(){
+  var list=TRIPS.filter(function(t){return(!SF||t.name.toLowerCase().includes(SF.toLowerCase())||(t.location||"").toLowerCase().includes(SF.toLowerCase()))&&(STF==="all"||t.status===STF);});
+  var chips=["all","planned","booked","completed"].map(function(c){
+    var n=c==="all"?TRIPS.length:TRIPS.filter(function(t){return t.status===c;}).length;
+    return `<button class="chip${STF===c?" on":""}" onclick="setSTF('${c}')">${c[0].toUpperCase()+c.slice(1)} (${n})</button>`;
+  }).join("");
+  var cards=list.length===0
+    ? `<div class="empty"><div class="ei">🗺️</div><h3>No trips found</h3></div>`
+    : `<div class="trip-grid">${list.map(rTC).join("")}</div>`;
+  return `<div class="ph"><div class="ph-title">My Trips</div><div class="ph-sub">${TRIPS.length} trips planned</div></div>
+<div class="sw"><span class="sw-ic">🔍</span><input type="text" placeholder="Search trips..." value="${esc(SF)}" oninput="setSF(this.value)"></div>
+<div class="chips">${chips}</div>${cards}`;
+}
+function rTC(t){
+  var iH=t.img?`<img src="${esc(t.img)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`:"";
+  var pH=`<div class="tc-ph" style="${t.img?"display:none":""}">${t.e||gE(t.cat)}</div>`;
+  var stcls=t.status==="booked"?"stb":t.status==="completed"?"stc":"stp";
+  var pills="";
+  if(t.date)pills+=`<span class="pill">📅 ${fD(t.date)}</span>`;
+  if(t.time)pills+=`<span class="pill">🕐 ${esc(t.time)}</span>`;
+  if(t.price!==undefined&&t.price!=="")pills+=`<span class="pill">💷 ${fP(t.price)}</span>`;
+  return `<div class="tc" onclick="openDM('${t.id}')">
+    <div class="tc-img">${iH}${pH}<div class="tc-cat">${t.e||gE(t.cat)} ${t.cat||"Trip"}</div><span class="tc-st ${stcls}">${t.status}</span></div>
+    <div class="tc-body"><div class="tc-name">${esc(t.name)}</div><div class="tc-loc">${esc(t.location||"")}</div><div class="tc-pills">${pills}</div></div>
+    <div class="tc-foot">
+      <button class="btn bs bsm" onclick="event.stopPropagation();editTrip('${t.id}')">✏ Edit</button>
+      <button class="btn bd bsm" onclick="event.stopPropagation();delTrip('${t.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+function setSF(v){SF=v;render("trips");}
+function setSTF(v){STF=v;render("trips");}
+
+function sortedPL(){
+  var list=PL.slice();
+  if(ULOC){list.sort(function(a,b){return distKm(ULOC.lat,ULOC.lng,a.lat,a.lng)-distKm(ULOC.lat,ULOC.lng,b.lat,b.lng);});}
+  else{list.sort(function(a,b){return a.name.localeCompare(b.name);});}
+  return list;
+}
+function mapSideCards(){
+  return sortedPL().map(function(p){
+    var src=imgFor(p);
+    var iH=src?`<img src="${esc(src)}" onerror="this.parentNode.innerHTML='<div class=mpc-ph>${p.e}</div>'">`:`<div class="mpc-ph">${p.e}</div>`;
+    var dist=ULOC?` · ${distKm(ULOC.lat,ULOC.lng,p.lat,p.lng).toFixed(0)} km away`:"";
+    return `<div class="mpc" id="mpc-${p.id}" onclick="focusP('${p.id}')">${iH}
+      <div class="mpc-info"><div class="mpc-name">${esc(p.name)}</div><div class="mpc-loc">${esc(p.loc)}${dist}</div>
+      <div class="mpc-acts" id="mpa-${p.id}">
+        <button class="btn bp bxs" onclick="event.stopPropagation();planP('${p.id}')">+ Plan</button>
+        ${p.url?`<a href="${esc(p.url)}" target="_blank" class="btn bs bxs">↗ Site</a>`:""}
+      </div></div></div>`;
+  }).join("");
+}
+function mapSideTitle(){return ULOC?"Places &amp; Trips · nearest first":"Places &amp; Trips";}
+function refreshMapSide(){
+  var el=document.getElementById("mpl");if(el)el.innerHTML=mapSideCards();
+  var hd=document.getElementById("mshd");if(hd)hd.innerHTML=mapSideTitle();
+  if(LM)addMarkers();
+}
+function mapHTML(){
+  var chips=["all","National Trust","Airport","RAF Base","Park","Theme Park"].map(function(t){
+    return `<button class="chip${MFT===t?" on":""}" onclick="setMFT('${t}')" style="padding:4px 10px;font-size:11px">${t==="all"?"All":t}</button>`;
+  }).join("");
+  var sideCards=mapSideCards();
+  return `<div class="map-bar">
+    <div class="sw" style="margin:0;flex:1;min-width:140px;max-width:250px"><span class="sw-ic">🔍</span><input type="text" placeholder="Search places..." value="${esc(MFS)}" oninput="setMFS(this.value)"></div>
+    <div class="chips" style="margin:0">${chips}</div>
+    <button class="btn bs" style="padding:6px 11px;font-size:11px;margin-left:auto" onclick="locateMe()">📍 My location</button>
+    <div style="font-size:11px;color:#94a3b8;font-weight:600">${PL.length} places · ${TRIPS.length} trips</div>
+  </div>
+  <div class="map-body">
+    <div id="lmap"></div>
+    <div class="map-side">
+      <div class="map-side-hd" id="mshd">${mapSideTitle()}</div>
+      <div class="map-list" id="mpl">${sideCards}</div>
+      <div class="map-leg">
+        <div style="font-size:11px;font-weight:700;margin-bottom:6px">Legend</div>
+        ${[["#16a34a","National Trust"],["#d97706","Airports"],["#7c3aed","RAF Bases"],["#0d9488","National Parks"],["#db2777","Theme Parks"],["#2563eb","Planned"],["#d97706","Booked"],["#16a34a","Completed"]].map(function(x){return `<div class="leg-row"><div class="leg-dot" style="background:${x[0]}"></div>${x[1]}</div>`;}).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+function mkIcon(color,label){
+  var svg=`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 0C7.163 0 0 7.163 0 16c0 10 14 26 16 26s16-16 16-26C32 7.163 24.837 0 16 0z" fill="${color}"/><circle cx="16" cy="16" r="9" fill="rgba(255,255,255,0.25)"/><text x="16" y="20" text-anchor="middle" font-size="9" font-family="Arial,sans-serif" fill="white" font-weight="bold">${label}</text></svg>`;
+  return L.divIcon({html:svg,iconSize:[32,42],iconAnchor:[16,42],popupAnchor:[0,-44],className:""});
+}
+function userIcon(){return L.divIcon({html:'<div class="uloc-dot"></div>',iconSize:[18,18],iconAnchor:[9,9],popupAnchor:[0,-10],className:""});}
+function showULM(){
+  if(!LM||!ULOC)return;
+  if(ULM){LM.removeLayer(ULM);ULM=null;}
+  ULM=L.marker([ULOC.lat,ULOC.lng],{icon:userIcon(),zIndexOffset:1000}).addTo(LM);
+  ULM.bindPopup("<div class='lpop' style='min-width:120px'><div class='lpop-name'>📍 You are here</div></div>",{maxWidth:180});
+  LM.setView([ULOC.lat,ULOC.lng],10,{animate:true});
+  ULM.openPopup();
+}
+function locateMe(){requestLoc(function(ok){if(ok){refreshMapSide();if(LM)showULM();}});}
+
+function initMap(){
+  var el=document.getElementById("lmap");
+  if(!el||typeof L==="undefined"){
+    if(el)el.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:10px;color:#64748b;font-size:13px"><div style="font-size:32px">🌐</div><div>Map requires internet (loads from unpkg.com)</div></div>`;
+    return;
+  }
+  if(LM){LM.remove();LM=null;}
+  LM=L.map("lmap",{center:[54.5,-3],zoom:6});
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© <a href='https://openstreetmap.org'>OpenStreetMap</a>",maxZoom:18}).addTo(LM);
+  ULM=null;
+  addMarkers();
+  if(ULOC)showULM();
+}
+
+function addMarkers(){
+  if(!LM)return;
+  MM.forEach(function(m){LM.removeLayer(m);});MM=[];
+  var vis=PL.filter(function(p){return(MFT==="all"||p.type===MFT)&&(!MFS||p.name.toLowerCase().includes(MFS.toLowerCase())||p.loc.toLowerCase().includes(MFS.toLowerCase()));});
+  vis.forEach(function(p){
+    var abbr={"National Trust":"NT",Airport:"AP","RAF Base":"RAF",Park:"PK","Theme Park":"TP"}[p.type]||"?";
+    var m=L.marker([p.lat,p.lng],{icon:mkIcon(tC(p.type),abbr)}).addTo(LM);
+    var src=imgFor(p);
+    var iH=src?`<img src="${esc(src)}" onerror="this.style.display='none'">`:`<div class="lpop-ph">${p.e}</div>`;
+    m.bindPopup(`<div class="lpop">${iH}<div class="lpop-name">${p.name}</div><div class="lpop-loc">${p.loc}</div><div class="lpop-price">${p.free?"✓ Free":p.price}</div><div class="lpop-btns"><button class="btn bp bxs" onclick="planP('${p.id}')">+ Plan</button><button class="btn bs bxs" onclick="addPhoto('${p.id}')">📷 Photo</button>${p.url?`<a href="${p.url}" target="_blank" class="btn bs bxs">↗ Site</a>`:""}</div></div>`,{maxWidth:210,minWidth:170});
+    m._pid=p.id;MM.push(m);
+  });
+  TRIPS.filter(function(t){return t.lat&&t.lng;}).forEach(function(t){
+    var c=t.status==="completed"?"#16a34a":t.status==="booked"?"#d97706":"#2563eb";
+    var lbl=t.status==="completed"?"✓":t.status==="booked"?"B":"P";
+    var m=L.marker([t.lat,t.lng],{icon:mkIcon(c,lbl)}).addTo(LM);
+    var iH=t.img?`<img src="${t.img}" onerror="this.style.display='none'">`:"";
+    m.bindPopup(`<div class="lpop">${iH}<div class="lpop-name">${t.e||""} ${t.name}</div><div class="lpop-loc">${t.location}</div>${t.date?`<div class="lpop-price">📅 ${fD(t.date)}</div>`:""}<div class="lpop-btns"><button class="btn bp bxs" onclick="openDM('${t.id}')">👁 View</button><button class="btn bs bxs" onclick="navigate2('${t.id}')">🧭 Go</button></div></div>`,{maxWidth:210,minWidth:170});
+    MM.push(m);
+  });
+  updateSideList(vis);
+}
+function navigate2(id){var t=TRIPS.find(function(x){return x.id===id;});if(t)window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(t.name+" "+t.location),"_blank");}
+function updateSideList(vis){var ids={};vis.forEach(function(p){ids[p.id]=true;});document.querySelectorAll(".mpc").forEach(function(el){el.style.display=ids[el.id.replace("mpc-","")]?"":"none";});}
+function focusP(id){
+  var p=PL.find(function(x){return x.id===id;});if(!p||!LM)return;
+  document.querySelectorAll(".mpc").forEach(function(el){el.classList.remove("sel");});
+  document.querySelectorAll("[id^='mpa-']").forEach(function(el){el.style.display="none";});
+  var c=document.getElementById("mpc-"+id);if(c){c.classList.add("sel");c.scrollIntoView({block:"nearest"});}
+  var a=document.getElementById("mpa-"+id);if(a){a.style.display="flex";}
+  LM.setView([p.lat,p.lng],13,{animate:true});
+  MM.forEach(function(m){if(m._pid===id)m.openPopup();});
+}
+function setMFT(t){MFT=t;document.querySelectorAll(".map-bar .chip").forEach(function(el){el.classList.toggle("on",el.textContent.trim()===(t==="all"?"All":t));});if(LM)addMarkers();}
+function setMFS(v){MFS=v;if(LM)addMarkers();}
+function planP(id){var p=PL.find(function(x){return x.id===id;});if(!p)return;openTMwith({name:p.name,location:p.loc,lat:p.lat,lng:p.lng,cat:p.cat,price:p.free?"0":p.price.replace("£",""),ticketUrl:p.url,website:p.url,e:p.e,img:p.img,status:"planned"});}
+
+function rExplore(){
+  var list=PL.filter(function(p){var ms=!ES||p.name.toLowerCase().includes(ES.toLowerCase())||p.loc.toLowerCase().includes(ES.toLowerCase());return ms&&(ET==="all"||p.type===ET)&&(!EF||p.free);});
+  if(ESORT==="closest"&&ULOC){list.sort(function(a,b){return distKm(ULOC.lat,ULOC.lng,a.lat,a.lng)-distKm(ULOC.lat,ULOC.lng,b.lat,b.lng);});}
+  else{list.sort(function(a,b){return a.name.localeCompare(b.name);});}
+  var showDist=ESORT==="closest"&&ULOC;
+  var pn={};TRIPS.forEach(function(t){pn[t.name]=true;});
+  var chips=["all","National Trust","Airport","RAF Base","Park","Theme Park"].map(function(t){return `<button class="chip${ET===t?" on":""}" onclick="setET('${t}')">${t==="all"?"All Places":t}</button>`;}).join("");
+  var cards=list.length===0
+    ? `<div class="empty"><div class="ei">🔍</div><h3>No places found</h3></div>`
+    : `<div class="place-grid">${list.map(function(p){
+        var isP=pn[p.name];
+        var src=imgFor(p);
+        var iH=src?`<img src="${esc(src)}" onerror="this.style.display='none';this.parentNode.querySelector('.pc-ph').style.display='flex'">`:"";
+        var ph=`<div class="pc-ph" style="${src?"display:none":""}">${p.e}</div>`;
+        var dist=showDist?` · ${distKm(ULOC.lat,ULOC.lng,p.lat,p.lng).toFixed(0)} km away`:"";
+        return `<div class="pc">
+          <div class="pc-img">${iH}${ph}<span class="ptag ${tT(p.type)}">${esc(p.type)}</span>${p.free?'<span class="pfree">FREE</span>':""}
+          <button class="pc-cam" title="Add your own photo" onclick="addPhoto('${p.id}')">📷</button>
+          </div>
+          <div class="pc-body">
+            <div class="pc-name">${esc(p.name)}</div>
+            <div class="pc-loc">📍 ${esc(p.loc)}${dist}</div>
+            ${p.desc?`<div class="pc-desc">${esc(p.desc.slice(0,80))}</div>`:""}
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div style="font-size:13px;font-weight:800;color:${p.free?"#16a34a":"#2563eb"}">${p.free?"✓ Free":p.price}</div>
+              ${isP?`<span class="bdg bg-green">✓ Planned</span>`:""}
+            </div>
+          </div>
+          <div class="pc-foot">
+            ${isP?`<button class="btn bsu bsm" style="flex:1;justify-content:center">✓ Planned</button>`:`<button class="btn bp bsm" style="flex:1;justify-content:center" onclick="planP('${p.id}')">+ Plan This</button>`}
+            ${p.url?`<a href="${esc(p.url)}" target="_blank" class="btn bs bsm">↗</a>`:""}
+          </div>
+        </div>`;
+      }).join("")}</div>`;
+  return `<div class="hero">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><h2>🗺️ Explore the UK</h2><p>${PL.length} places — National Trust, airports, RAF museums &amp; parks</p></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:9px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="sw" style="flex:1;min-width:150px;margin:0"><span class="sw-ic">🔍</span><input type="text" placeholder="Search..." value="${esc(ES)}" oninput="setES(this.value)"></div>
+    <select class="esort" onchange="setESort(this.value)">
+      <option value="name"${ESORT==="name"?" selected":""}>Sort: Name (A–Z)</option>
+      <option value="closest"${ESORT==="closest"?" selected":""}>Sort: Closest first 📍</option>
+    </select>
+  </div>
+  <div class="chips">${chips}<button class="chip${EF?" on":""}" onclick="togEF()">🏷 Free only</button></div>
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:12px;font-weight:600">${list.length} places${showDist?" · nearest to you first":ESORT==="closest"?" · enable location to sort by distance":""}</div>
+  ${cards}`;
+}
+function setES(v){ES=v;render("explore");}
+function setET(v){ET=v;render("explore");}
+function togEF(){EF=!EF;render("explore");}
+function setESort(v){ESORT=v;if(v==="closest"&&!ULOC){requestLoc(function(){render("explore");});}render("explore");}
+
+function rCal(){
+  var fd=new Date(CY,CM,1).getDay(),dim=new Date(CY,CM+1,0).getDate();
+  var byD={};TRIPS.forEach(function(t){if(t.date){if(!byD[t.date])byD[t.date]=[];byD[t.date].push(t);}});
+  var MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var today=new Date().toISOString().slice(0,10);
+  var cells="";
+  for(var i=0;i<42;i++){
+    var d=i-fd+1;
+    if(d<1||d>dim){cells+='<div class="cal-cell empty"></div>';continue;}
+    var ds=CY+"-"+String(CM+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    var dots=(byD[ds]||[]).map(function(t){
+      var bg=t.status==="completed"?"#dcfce7":t.status==="booked"?"#fef9c3":"#dbeafe";
+      var col=t.status==="completed"?"#15803d":t.status==="booked"?"#a16207":"#1d4ed8";
+      return `<div class="cal-dot" style="background:${bg};color:${col}" onclick="openDM('${t.id}')">${t.e||"📍"} ${esc(t.name)}</div>`;
+    }).join("");
+    cells+=`<div class="cal-cell${ds===today?" today":""}"><div class="cal-num">${d}</div>${dots}</div>`;
+  }
+  var moT=TRIPS.filter(function(t){return t.date&&t.date.startsWith(CY+"-"+String(CM+1).padStart(2,"0"));}).sort(function(a,b){return a.date>b.date?1:-1;});
+  var moList=moT.length>0?`<div class="mt14"><div style="font-size:13px;font-weight:700;margin-bottom:9px">${MN[CM]} (${moT.length} trips)</div>${moT.map(function(t){return `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border:1.5px solid #e2e8f0;border-radius:9px;cursor:pointer;margin-bottom:7px" onclick="openDM('${t.id}')"><div style="font-size:19px">${t.e||gE(t.cat)}</div><div style="flex:1"><div style="font-size:12px;font-weight:700">${esc(t.name)}</div><div style="font-size:11px;color:#94a3b8;margin-top:1px">${fD(t.date)}${t.time?" · "+t.time:""} · ${esc(t.location||"")}</div></div><span class="bdg ${t.status==="completed"?"bg-green":t.status==="booked"?"bg-amber":"bg-blue"}">${t.status}</span></div>`;}).join("")}</div>`:"";;
+  return `<div class="ph"><div class="ph-title">Calendar</div><div class="ph-sub">Your trips timeline</div></div>
+  <div class="card"><div class="card-hd">
+    <button class="btn bg" style="font-size:18px" onclick="chgM(-1)">◀</button>
+    <div class="card-title">${MN[CM]} ${CY}</div>
+    <button class="btn bg" style="font-size:18px" onclick="chgM(1)">▶</button>
+  </div><div class="card-body">
+    <div class="cal-grid" style="margin-bottom:5px">${["S","M","T","W","T","F","S"].map(function(d){return `<div class="cal-dh">${d}</div>`;}).join("")}</div>
+    <div class="cal-grid">${cells}</div>
+  </div></div>${moList}`;
+}
+function chgM(d){CM+=d;if(CM>11){CM=0;CY++;}if(CM<0){CM=11;CY--;}render("calendar");}
+
+function rUsers(){
+  var rows=USERS.map(function(u){return `<tr style="border-bottom:1px solid #f1f5f9">
+    <td style="padding:11px 15px"><div style="display:flex;align-items:center;gap:8px"><div class="user-av" style="width:26px;height:26px;font-size:10px">${(u.name||"U")[0]}</div><span style="font-size:12px;font-weight:600">${esc(u.name)}</span></div></td>
+    <td style="padding:11px 15px;font-size:12px;color:#475569">${esc(u.username)}</td>
+    <td style="padding:11px 15px;font-size:12px;color:#475569">${esc(u.email||"—")}</td>
+    <td style="padding:11px 15px"><span class="bdg ${u.role==="admin"?"bg-purple":"bg-blue"}">${u.role}</span></td>
+    <td style="padding:11px 15px">${u.id!=="admin"?`<button class="btn bd bsm" onclick="delUser('${u.id}')">🗑 Remove</button>`:""}</td>
+  </tr>`;}).join("");
+  return `<div class="flex-bw"><div><div class="ph-title">Users</div><div class="ph-sub">${USERS.length} accounts</div></div><button class="btn bp" onclick="showAddUser()">+ Add User</button></div>
+  <div class="card"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f9fafb">
+    ${["Name","Username","Email","Role",""].map(function(c){return `<th style="padding:10px 15px;text-align:left;font-size:10px;font-weight:700;color:#94a3b8;border-bottom:1.5px solid #e2e8f0;text-transform:uppercase">${c}</th>`;}).join("")}
+  </tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function showAddUser(){document.body.insertAdjacentHTML("beforeend",`<div class="overlay" id="uo" style="z-index:10000"><div class="modal" style="max-width:440px"><div class="modal-hd"><div class="modal-title">Add New User</div><button class="btn bg" style="font-size:18px" onclick="document.getElementById('uo').remove()">✕</button></div><div class="modal-body"><div class="field-row"><div class="field"><label>Full Name *</label><input type="text" id="nu-n"></div><div class="field"><label>Email</label><input type="email" id="nu-e"></div></div><div class="field-row"><div class="field"><label>Username *</label><input type="text" id="nu-u"></div><div class="field"><label>Password *</label><input type="password" id="nu-p"></div></div><div class="field"><label>Role</label><select id="nu-r"><option value="user">User</option><option value="admin">Admin</option></select></div></div><div class="modal-ft"><button class="btn bs" onclick="document.getElementById('uo').remove()">Cancel</button><button class="btn bp" onclick="createUser()">✓ Create</button></div></div></div>`);}
+function createUser(){var n=document.getElementById("nu-n").value.trim(),e=document.getElementById("nu-e").value.trim(),u=document.getElementById("nu-u").value.trim(),p=document.getElementById("nu-p").value,r=document.getElementById("nu-r").value;if(!n||!u||!p){showToast("Fill all required fields","err");return;}USERS.push({id:"u"+Date.now(),name:n,email:e,username:u,password:p,role:r});sv("u",USERS);syncServer();document.getElementById("uo").remove();showToast("User created!");render("users");}
+function delUser(id){if(!confirm("Remove this user?"))return;USERS=USERS.filter(function(u){return u.id!==id;});sv("u",USERS);syncServer();showToast("User removed");render("users");}
+
+function openTM(){openTMwith({});}
+function openTMwith(d){
+  document.getElementById("tm-t").textContent=d.id?"Edit Trip":"Add Trip";
+  document.getElementById("t-id").value=d.id||"";document.getElementById("t-lat").value=d.lat||"";document.getElementById("t-lng").value=d.lng||"";document.getElementById("t-em").value=d.e||"";
+  document.getElementById("t-name").value=d.name||"";document.getElementById("t-loc").value=d.location||"";document.getElementById("t-cat").value=d.cat||"";
+  document.getElementById("t-date").value=d.date||"";document.getElementById("t-time").value=d.time||"";document.getElementById("t-price").value=d.price||"";
+  document.getElementById("t-st").value=d.status||"planned";document.getElementById("t-ticket").value=d.ticketUrl||"";document.getElementById("t-web").value=d.website||"";
+  document.getElementById("t-img").value=d.img||"";document.getElementById("t-notes").value=d.notes||"";
+  document.getElementById("tm").style.display="flex";
+}
+function closeTM(){document.getElementById("tm").style.display="none";}
+function saveTrip(){
+  var name=document.getElementById("t-name").value.trim();if(!name){alert("Please enter a trip name");return;}
+  var id=document.getElementById("t-id").value;
+  var trip={id:id||("t"+Date.now()),name:name,location:document.getElementById("t-loc").value.trim(),cat:document.getElementById("t-cat").value,date:document.getElementById("t-date").value,time:document.getElementById("t-time").value,price:document.getElementById("t-price").value,status:document.getElementById("t-st").value,ticketUrl:document.getElementById("t-ticket").value.trim(),website:document.getElementById("t-web").value.trim(),img:document.getElementById("t-img").value.trim(),notes:document.getElementById("t-notes").value.trim(),lat:parseFloat(document.getElementById("t-lat").value)||null,lng:parseFloat(document.getElementById("t-lng").value)||null,e:document.getElementById("t-em").value};
+  if(id)TRIPS=TRIPS.map(function(t){return t.id===id?trip:t;});else TRIPS.push(trip);
+  sv("t",TRIPS);syncServer();closeTM();updBadge();showToast("Trip saved!");
+  if(CP==="map"&&LM)addMarkers();else render(CP);
+}
+function editTrip(id){var t=TRIPS.find(function(x){return x.id===id;});if(t)openTMwith(t);}
+function delTrip(id){if(!confirm("Delete this trip?"))return;TRIPS=TRIPS.filter(function(t){return t.id!==id;});sv("t",TRIPS);syncServer();updBadge();showToast("Deleted","err");if(CP==="map"&&LM)addMarkers();else render(CP);}
+
+function openDM(id){
+  var t=TRIPS.find(function(x){return x.id===id;});if(!t)return;CT=t;
+  document.getElementById("dm-t").textContent=(t.e||gE(t.cat))+" "+t.name;
+  var iH=t.img?`<img src="${esc(t.img)}" style="width:100%;height:185px;object-fit:cover;display:block" onerror="this.style.display='none'">`:"";
+  var boxes="";
+  if(t.location)boxes+=`<div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px;padding:10px"><div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:3px">Location</div><div style="font-size:12px;font-weight:600">📍 ${esc(t.location)}</div></div>`;
+  if(t.date)boxes+=`<div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px;padding:10px"><div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:3px">Date</div><div style="font-size:12px;font-weight:600">📅 ${fD(t.date)}${t.time?" · "+t.time:""}</div></div>`;
+  if(t.price!==undefined&&t.price!=="")boxes+=`<div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px;padding:10px"><div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:3px">Price</div><div style="font-size:12px;font-weight:600">💷 ${fP(t.price)}</div></div>`;
+  document.getElementById("dm-body").innerHTML=`${iH}<div class="modal-body">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="bdg ${t.status==="completed"?"bg-green":t.status==="booked"?"bg-amber":"bg-blue"}">${t.status}</span>
+      ${t.cat?`<span class="bdg bg-purple">${esc(t.cat)}</span>`:""}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">${boxes}</div>
+    ${t.notes?`<div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:12px"><div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:5px">Notes</div><div style="font-size:12px;color:#475569;line-height:1.7">${esc(t.notes)}</div></div>`:""}
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button class="btn gcal" onclick="addGCal()">📅 Google Calendar</button>
+      <button class="btn bs" onclick="navigate()">🧭 Navigate</button>
+      ${t.ticketUrl?`<a href="${esc(t.ticketUrl)}" target="_blank" class="btn bs">🎟 Tickets</a>`:""}
+      ${t.website?`<a href="${esc(t.website)}" target="_blank" class="btn bs">↗ Website</a>`:""}
+    </div>
+  </div>`;
+  document.getElementById("dm").style.display="flex";
+}
+function closeDM(){document.getElementById("dm").style.display="none";CT=null;}
+function editCT(){if(CT){closeDM();editTrip(CT.id);}}
+function delCT(){if(CT&&confirm("Delete this trip?")){var id=CT.id;closeDM();delTrip(id);}}
+function addGCal(){
+  if(!CT||!CT.date){showToast("No date set","err");return;}
+  var t=CT,dt=t.date.replace(/-/g,""),st=t.time?t.time.replace(":","")+"00":"000000",hr=t.time?parseInt(t.time.split(":")[0]):0,mn=t.time?t.time.split(":")[1]:"00",et=String(hr+2).padStart(2,"0")+mn+"00";
+  window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(t.name)+"&dates="+dt+"T"+st+"/"+dt+"T"+et+"&location="+encodeURIComponent(t.location||"")+"&details="+encodeURIComponent((t.notes||"")+" Tickets: "+(t.ticketUrl||"")),"_blank");
+  showToast("Opening Google Calendar!");
+}
+function navigate(){if(!CT)return;window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((CT.name||"")+" "+(CT.location||"")),"_blank");}
+
+window.onload=async function(){
+  await loadServerData();
+  var s=ld("s");
+  if(s){var u=USERS.find(function(x){return x.id===s.id;});if(u){CU=u;startApp();return;}}
+  document.getElementById("lp").style.display="flex";
+};
+</script>
+</body>
+</html>

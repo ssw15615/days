@@ -1,0 +1,13 @@
+{
+  "name": "days",
+  "compatibility_date": "2026-07-24",
+  "main": "worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "kv_namespaces": [
+    { "binding": "DATA", "id": "PASTE_YOUR_dop-data_NAMESPACE_ID_HERE" },
+    { "binding": "PHOTOS", "id": "PASTE_YOUR_dop-photos_NAMESPACE_ID_HERE" }
+  ]
+}
