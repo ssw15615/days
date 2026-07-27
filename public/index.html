@@ -161,6 +161,7 @@ a{text-decoration:none;color:inherit}
 .mob-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:9px;font-weight:600;color:#94a3b8;cursor:pointer;background:none;border:none;width:100%}
 .mob-btn.on{color:#2563eb}
 .mob-ol{display:none;position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:190}
+.mob-ol.show{display:block}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}
 .mt14{margin-top:14px}
 .flex-bw{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -168,7 +169,7 @@ a{text-decoration:none;color:inherit}
 @media(max-width:768px){
   .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%)}
   .sidebar.open{transform:translateX(0)}
-  .mob-nav{display:grid}.mob-ol{display:block}
+  .mob-nav{display:grid}
   .pw{padding:12px;padding-bottom:68px}
   .field-row{grid-template-columns:1fr}
   .trip-grid,.place-grid{grid-template-columns:1fr}
@@ -553,8 +554,8 @@ function swTab(i){document.querySelectorAll(".tab").forEach(function(el,j){el.cl
 function doLogin(){var u=document.getElementById("lu").value.trim(),p=document.getElementById("lpass").value,user=USERS.find(function(x){return x.username===u&&x.password===p;}),e=document.getElementById("lerr");if(user){CU=user;sv("s",{id:user.id});e.style.display="none";startApp();}else{e.textContent="Incorrect username or password";e.style.display="block";}}
 function doLogout(){if(LM){LM.remove();LM=null;MM=[];ULM=null;}CU=null;sv("s",null);document.getElementById("app").style.display="none";document.getElementById("lp").style.display="flex";}
 function startApp(){document.getElementById("lp").style.display="none";document.getElementById("app").style.display="flex";document.getElementById("uav").textContent=(CU.name||"U")[0];document.getElementById("uname").textContent=CU.name;document.getElementById("urole").textContent=CU.role||"user";if(CU.role==="admin")document.getElementById("unav").style.display="";updBadge();loadCustomPhotos();go("dashboard");}
-function toggleSB(){document.getElementById("sb").classList.toggle("open");}
-function closeSB(){document.getElementById("sb").classList.remove("open");}
+function toggleSB(){document.getElementById("sb").classList.toggle("open");document.getElementById("mol").classList.toggle("show");}
+function closeSB(){document.getElementById("sb").classList.remove("open");document.getElementById("mol").classList.remove("show");}
 
 function go(pg){
   if(CP==="map"&&pg!=="map"&&LM){LM.remove();LM=null;MM=[];ULM=null;}
