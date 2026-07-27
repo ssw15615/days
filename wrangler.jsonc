@@ -7,7 +7,7 @@
     "binding": "ASSETS"
   },
   "kv_namespaces": [
-    { "binding": "DATA", "id": "PASTE_YOUR_dop-data_NAMESPACE_ID_HERE" },
-    { "binding": "PHOTOS", "id": "PASTE_YOUR_dop-photos_NAMESPACE_ID_HERE" }
+    { "binding": "DATA", "id": "265888a40fec4b6785ecffd295b4f875" },
+    { "binding": "PHOTOS", "id": "46d93ea1492d4a668659db1406298904" }
   ]
 }
