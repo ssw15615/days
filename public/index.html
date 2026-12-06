@@ -469,6 +469,7 @@ var PL=[
   {id:"raf19",name:"RAF Scampton",loc:"Lincolnshire",type:"RAF Base",cat:"Airport",lat:53.307,lng:-0.551,e:"✈",price:"Free",free:true,url:"https://en.wikipedia.org/wiki/RAF_Scampton",img:"",desc:"Historic Dambusters base and former Red Arrows home."},
   {id:"raf20",name:"RAF Halton",loc:"Buckinghamshire",type:"RAF Base",cat:"Airport",lat:51.790,lng:-0.740,e:"✈",price:"Free",free:true,url:"https://www.raf.mod.uk/our-stations/raf-halton",img:"",desc:"Long-standing RAF recruit training station."},
 
+  {id:"nt128",name:"Aira Force",loc:"Ullswater, Cumbria",type:"National Trust",cat:"Natural Wonder",lat:54.5763,lng:-2.9309,e:"💧",price:"Free (parking charge)",free:true,url:"https://www.nationaltrust.org.uk/visit/lake-district/aira-force-and-ullswater",img:"",desc:"Dramatic 20 m waterfall in woodland above Ullswater, with stone bridges and walks up to High Force."},
   // ── THEME PARKS ──
   {id:"tp01",name:"Alton Towers",loc:"Staffordshire",type:"Theme Park",cat:"Theme Park",lat:52.987,lng:-1.891,e:"🎢",price:"£34",free:false,url:"https://www.altontowers.com",img:"",desc:"The UK's biggest theme park and resort."},
   {id:"tp02",name:"Thorpe Park",loc:"Chertsey, Surrey",type:"Theme Park",cat:"Theme Park",lat:51.405,lng:-0.510,e:"🎢",price:"£34",free:false,url:"https://www.thorpepark.com",img:"",desc:"Thrill-focused resort near London."},
@@ -489,7 +490,10 @@ var PL=[
   {id:"tp17",name:"Camel Creek Adventure Park",loc:"Wadebridge, Cornwall",type:"Theme Park",cat:"Theme Park",lat:50.517,lng:-4.878,e:"🎠",price:"£18",free:false,url:"https://www.camelcreek.co.uk",img:"",desc:"Cornwall's family adventure park."},
   {id:"tp18",name:"Barry Island Pleasure Park",loc:"Barry, Wales",type:"Theme Park",cat:"Theme Park",lat:51.393,lng:-3.270,e:"🎠",price:"Free",free:true,url:"https://www.barryislandpleasurepark.com",img:"",desc:"Traditional seaside funfair in South Wales."}
 ];
-var USERS=ld("u")||[{id:"admin",username:"admin",password:"admin123",name:"Admin User",role:"admin"},{id:"u1",username:"sarah",password:"sarah123",name:"Sarah Johnson",role:"user"}];
+// accounts live on the server now (passwords are never sent to the browser)
+var USERS=[];try{localStorage.removeItem("dop10_u");}catch(e){}
+var TOK=(function(){try{return localStorage.getItem("dop10_tok")||"";}catch(e){return "";}})();
+function api(url,o){o=o||{};o.headers=Object.assign({},o.headers||{},TOK?{"Authorization":"Bearer "+TOK}:{});return fetch(url,o).then(function(r){if(r.status===401&&TOK&&url!=="/api/login"){TOK="";try{localStorage.removeItem("dop10_tok");}catch(e){}doLogout();}return r;});}
 var TRIPS=ld("t")||[
   {id:"t1",name:"Chatsworth House",location:"Bakewell, Derbyshire",date:"2025-08-15",time:"10:00",price:25,status:"booked",cat:"Historic House",notes:"Book in advance. Parking £5.",ticketUrl:"https://www.chatsworth.org",website:"https://www.chatsworth.org",lat:53.23,lng:-1.61,e:"🏰",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Chatsworth_House_in_2014.jpg/480px-Chatsworth_House_in_2014.jpg"},
   {id:"t2",name:"Giant's Causeway",location:"Northern Ireland",date:"2025-09-20",time:"09:00",price:13,status:"planned",cat:"Natural Wonder",notes:"Wear walking shoes!",ticketUrl:"https://www.nationaltrust.org.uk",website:"https://www.nationaltrust.org.uk",lat:55.24,lng:-6.51,e:"🪨",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Giantscauseway.jpg/480px-Giantscauseway.jpg"},
@@ -501,15 +505,14 @@ var d0=new Date();CY=d0.getFullYear();CM=d0.getMonth();
 
 function ld(k){try{return JSON.parse(localStorage.getItem("dop10_"+k)||"null");}catch(e){return null;}}
 function sv(k,v){try{localStorage.setItem("dop10_"+k,JSON.stringify(v));}catch(e){}}
-function syncServer(){fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({users:USERS,trips:TRIPS})}).catch(function(){});}
+function syncServer(){api("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({trips:TRIPS})}).catch(function(){});}
 async function loadServerData(){
   try{
-    var r=await fetch("/api/data");
+    var r=await api("/api/data");
     if(r.ok){
       var d=await r.json();
-      if(d&&d.users&&d.users.length){USERS=d.users;}
-      if(d&&d.trips){TRIPS=d.trips;}
-      if(!d||!d.users||!d.users.length){syncServer();}
+      if(d&&d.users){USERS=d.users;}
+      if(d&&d.trips){TRIPS=d.trips;sv("t",TRIPS);}
     }
   }catch(e){}
 }
@@ -544,15 +547,31 @@ function onPhotoPick(){
   if(!f||!id)return;
   if(f.size>4*1024*1024){showToast("Image too large (max 4MB)","err");return;}
   showToast("Uploading photo…");
-  fetch("/api/place-photos/"+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f})
+  api("/api/place-photos/"+encodeURIComponent(id),{method:"POST",headers:{"Content-Type":f.type||"application/octet-stream"},body:f})
     .then(function(r){if(!r.ok)throw new Error("upload");return r.json();})
     .then(function(){CPHOTOS[id]=Date.now();showToast("Photo added!");if(CP==="explore")render("explore");else if(CP==="map"&&LM)addMarkers();})
     .catch(function(){showToast("Upload failed — try again","err");});
 }
 
 function swTab(i){document.querySelectorAll(".tab").forEach(function(el,j){el.classList.toggle("on",j===i);});document.getElementById("l0").style.display=i===0?"":"none";document.getElementById("l1").style.display=i===1?"":"none";}
-function doLogin(){var u=document.getElementById("lu").value.trim(),p=document.getElementById("lpass").value,user=USERS.find(function(x){return x.username===u&&x.password===p;}),e=document.getElementById("lerr");if(user){CU=user;sv("s",{id:user.id});e.style.display="none";startApp();}else{e.textContent="Incorrect username or password";e.style.display="block";}}
-function doLogout(){if(LM){LM.remove();LM=null;MM=[];ULM=null;}CU=null;sv("s",null);document.getElementById("app").style.display="none";document.getElementById("lp").style.display="flex";}
+async function doLogin(){
+  var u=document.getElementById("lu").value.trim(),p=document.getElementById("lpass").value,e=document.getElementById("lerr");
+  try{
+    var r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})}),d=await r.json();
+    if(!r.ok||!d.token){e.textContent=d.error||"Incorrect username or password";e.style.display="block";return;}
+    TOK=d.token;try{localStorage.setItem("dop10_tok",TOK);}catch(x){}
+    e.style.display="none";document.getElementById("lpass").value="";CU=d.user;
+    await loadServerData();startApp();
+    if(CU.mustChange)changePw(true);
+  }catch(x){e.textContent="Can't reach the server — check your connection";e.style.display="block";}
+}
+async function changePw(forced){
+  var o=prompt(forced?"Please set a new password. First, enter your current password:":"Current password:");if(o===null)return;
+  var n=prompt("New password (at least 8 characters):");if(n===null)return;
+  var r=await api("/api/password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old:o,new:n})}),d=await r.json().catch(function(){return{};});
+  if(r.ok){CU.mustChange=false;showToast("Password changed");}else{showToast(d.error||"Couldn't change password","err");if(forced)changePw(true);}
+}
+function doLogout(){if(TOK){api("/api/logout",{method:"POST"}).catch(function(){});}TOK="";try{localStorage.removeItem("dop10_tok");}catch(e){}if(LM){LM.remove();LM=null;MM=[];ULM=null;}CU=null;sv("s",null);document.getElementById("app").style.display="none";document.getElementById("lp").style.display="flex";}
 function startApp(){document.getElementById("lp").style.display="none";document.getElementById("app").style.display="flex";document.getElementById("uav").textContent=(CU.name||"U")[0];document.getElementById("uname").textContent=CU.name;document.getElementById("urole").textContent=CU.role||"user";if(CU.role==="admin")document.getElementById("unav").style.display="";updBadge();loadCustomPhotos();go("dashboard");}
 function toggleSB(){document.getElementById("sb").classList.toggle("open");document.getElementById("mol").classList.toggle("show");}
 function closeSB(){document.getElementById("sb").classList.remove("open");document.getElementById("mol").classList.remove("show");}
@@ -851,7 +870,7 @@ function rUsers(){
     <td style="padding:11px 15px;font-size:12px;color:#475569">${esc(u.username)}</td>
     <td style="padding:11px 15px;font-size:12px;color:#475569">${esc(u.email||"—")}</td>
     <td style="padding:11px 15px"><span class="bdg ${u.role==="admin"?"bg-purple":"bg-blue"}">${u.role}</span></td>
-    <td style="padding:11px 15px">${u.id!=="admin"?`<button class="btn bd bsm" onclick="delUser('${u.id}')">🗑 Remove</button>`:""}</td>
+    <td style="padding:11px 15px">${u.id!==CU.id?`<button class="btn bd bsm" onclick="delUser('${u.id}')">🗑 Remove</button>`:`<button class="btn bsm" onclick="changePw(false)">🔑 Change password</button>`}</td>
   </tr>`;}).join("");
   return `<div class="flex-bw"><div><div class="ph-title">Users</div><div class="ph-sub">${USERS.length} accounts</div></div><button class="btn bp" onclick="showAddUser()">+ Add User</button></div>
   <div class="card"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#f9fafb">
@@ -859,8 +878,11 @@ function rUsers(){
   </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function showAddUser(){document.body.insertAdjacentHTML("beforeend",`<div class="overlay" id="uo" style="z-index:10000"><div class="modal" style="max-width:440px"><div class="modal-hd"><div class="modal-title">Add New User</div><button class="btn bg" style="font-size:18px" onclick="document.getElementById('uo').remove()">✕</button></div><div class="modal-body"><div class="field-row"><div class="field"><label>Full Name *</label><input type="text" id="nu-n"></div><div class="field"><label>Email</label><input type="email" id="nu-e"></div></div><div class="field-row"><div class="field"><label>Username *</label><input type="text" id="nu-u"></div><div class="field"><label>Password *</label><input type="password" id="nu-p"></div></div><div class="field"><label>Role</label><select id="nu-r"><option value="user">User</option><option value="admin">Admin</option></select></div></div><div class="modal-ft"><button class="btn bs" onclick="document.getElementById('uo').remove()">Cancel</button><button class="btn bp" onclick="createUser()">✓ Create</button></div></div></div>`);}
-function createUser(){var n=document.getElementById("nu-n").value.trim(),e=document.getElementById("nu-e").value.trim(),u=document.getElementById("nu-u").value.trim(),p=document.getElementById("nu-p").value,r=document.getElementById("nu-r").value;if(!n||!u||!p){showToast("Fill all required fields","err");return;}USERS.push({id:"u"+Date.now(),name:n,email:e,username:u,password:p,role:r});sv("u",USERS);syncServer();document.getElementById("uo").remove();showToast("User created!");render("users");}
-function delUser(id){if(!confirm("Remove this user?"))return;USERS=USERS.filter(function(u){return u.id!==id;});sv("u",USERS);syncServer();showToast("User removed");render("users");}
+async function createUser(){var n=document.getElementById("nu-n").value.trim(),e=document.getElementById("nu-e").value.trim(),u=document.getElementById("nu-u").value.trim(),p=document.getElementById("nu-p").value,r=document.getElementById("nu-r").value;if(!n||!u||!p){showToast("Fill all required fields","err");return;}if(p.length<8){showToast("Password needs at least 8 characters","err");return;}
+  var res=await api("/api/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,email:e,username:u,password:p,role:r})}),d=await res.json().catch(function(){return{};});
+  if(!res.ok){showToast(d.error||"Couldn't create user","err");return;}
+  await loadServerData();document.getElementById("uo").remove();showToast("User created!");render("users");}
+async function delUser(id){if(!confirm("Remove this user?"))return;var res=await api("/api/users/"+encodeURIComponent(id),{method:"DELETE"}),d=await res.json().catch(function(){return{};});if(!res.ok){showToast(d.error||"Couldn't remove user","err");return;}await loadServerData();showToast("User removed");render("users");}
 
 function openTM(){openTMwith({});}
 function openTMwith(d){
@@ -920,9 +942,9 @@ function addGCal(){
 function navigate(){if(!CT)return;window.open("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((CT.name||"")+" "+(CT.location||"")),"_blank");}
 
 window.onload=async function(){
-  await loadServerData();
-  var s=ld("s");
-  if(s){var u=USERS.find(function(x){return x.id===s.id;});if(u){CU=u;startApp();return;}}
+  if(TOK){
+    try{var r=await api("/api/me");if(r.ok){CU=(await r.json()).user;await loadServerData();startApp();if(CU.mustChange)changePw(true);return;}}catch(e){}
+  }
   document.getElementById("lp").style.display="flex";
 };
 </script>
